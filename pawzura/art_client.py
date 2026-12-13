@@ -15,7 +15,7 @@ from .characters import DETAIL_MODEL, GenerationError
 from .art_policy import VISION_MODEL, review_art_image, review_art_prompt
 from .artwork import store_artwork, validate_png
 from .model_jobs import serialized
-from .windows import POWERSHELL
+from .windows import POWERSHELL, program_folder
 
 TIERS = {2: ("sd15", 384, "sequential"), 4: ("sd15", 512, "model"),
          6: ("sdxl", 768, "sequential"), 8: ("sdxl", 1024, "model")}
@@ -64,7 +64,7 @@ def catalog():
 
 
 def runtime_root():
-    return Path(os.environ.get("LOCALAPPDATA", Path.home() / ".local/share")) / "Pawzura" / "art-runtime"
+    return Path(os.environ.get("LOCALAPPDATA") or Path.home() / ".local/share") / "Pawzura" / "art-runtime"
 
 
 def runtime_python(root=None):
@@ -124,6 +124,7 @@ def _run(command, payload=None, timeout=1800, progress=None, cancel=None, contai
     try:
         process = subprocess.Popen([str(part) for part in command], stdin=subprocess.PIPE,
                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=environment,
+                                   cwd=program_folder(command[0]),
                                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0) | (4 if contain and os.name == "nt" else 0))
         if contain:
             from .process_job import OwnedProcessJob

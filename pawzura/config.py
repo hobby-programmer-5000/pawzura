@@ -46,7 +46,7 @@ def expand_app_aliases(apps: list[str]) -> list[str]:
 
 
 def data_dir() -> Path:
-    return Path(os.environ.get("LOCALAPPDATA", Path.home() / ".local/share")) / "Pawzura"
+    return Path(os.environ.get("LOCALAPPDATA") or Path.home() / ".local/share") / "Pawzura"
 
 
 def default_character() -> dict:

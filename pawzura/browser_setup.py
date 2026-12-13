@@ -69,7 +69,8 @@ def find_browser(browser: str) -> Path | None:
                     try:
                         with winreg.OpenKey(hive, rf"Software\Microsoft\Windows\CurrentVersion\App Paths\{name}", 0, winreg.KEY_READ | view) as key:
                             candidate = Path(os.path.expandvars(winreg.QueryValue(key, None)).strip('"'))
-                            if candidate.is_file() and candidate.name.casefold() in names:
+                            # Full paths only: a bare "chrome.exe" here would be taken from the current folder.
+                            if candidate.is_absolute() and candidate.is_file() and candidate.name.casefold() in names:
                                 return candidate
                     except (OSError, TypeError, ValueError):
                         pass
@@ -90,7 +91,9 @@ def find_browser(browser: str) -> Path | None:
 
 def launch_browser(browser: str, executable: Path, url: str):
     # Argument arrays, never a shell command or a registry policy/forced install.
-    subprocess.Popen([str(executable), "-new-tab" if browser in FIREFOX else "--new-tab", url])
+    from .windows import program_folder
+    subprocess.Popen([str(executable), "-new-tab" if browser in FIREFOX else "--new-tab", url],
+                     cwd=program_folder(executable))
 
 
 WORDS = {

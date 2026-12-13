@@ -12,7 +12,18 @@ import sys
 
 IS_WINDOWS = sys.platform == "win32"
 # Full path: a bare "powershell.exe" is searched next to this EXE and in the current folder before System32.
-POWERSHELL = str(Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32" / "WindowsPowerShell" / "v1.0" / "powershell.exe")
+# "or", not a default: an empty SystemRoot would leave a path relative to the current folder.
+SYSTEM32 = Path(os.environ.get("SystemRoot") or r"C:\Windows") / "System32"
+POWERSHELL = str(SYSTEM32 / "WindowsPowerShell" / "v1.0" / "powershell.exe")
+LOAD_LIBRARY_SEARCH_SYSTEM32 = 0x800
+
+
+def program_folder(program) -> str | None:
+    """The folder of a program given by full path, to use as the current folder of the process started from it.
+    Windows also looks in the current folder for a DLL a program asks for by name, and ours is wherever
+    Pawzura was started, for example a downloads folder."""
+    path = Path(str(program))
+    return str(path.parent) if path.is_absolute() and path.parent.is_dir() else None
 
 
 @dataclass(frozen=True)
@@ -28,7 +39,8 @@ class Window:
 if IS_WINDOWS:
     user = C.WinDLL("user32", use_last_error=True)
     kernel = C.WinDLL("kernel32", use_last_error=True)
-    dwm = C.WinDLL("dwmapi")
+    # System32 only: the default search starts in the folder of the EXE, which can be a downloads folder.
+    dwm = C.WinDLL("dwmapi", winmode=LOAD_LIBRARY_SEARCH_SYSTEM32)
     user.GetForegroundWindow.restype = W.HWND
     user.GetWindowThreadProcessId.argtypes = [W.HWND, C.POINTER(W.DWORD)]
     user.IsWindowVisible.argtypes = [W.HWND]
@@ -115,7 +127,7 @@ def inspect_window(hwnd: int) -> Window | None:
     finally:
         kernel.CloseHandle(process)
     # Protect Windows components regardless of user edits to the allowlist.
-    windows_root = os.path.normcase(os.environ.get("WINDIR", r"C:\Windows")) + os.sep
+    windows_root = os.path.normcase(os.environ.get("WINDIR") or r"C:\Windows") + os.sep
     if os.path.normcase(executable).startswith(windows_root):
         return None
     cloaked = W.DWORD()
@@ -193,7 +205,8 @@ ConvertTo-Json -InputObject @($names)
 """
     try:
         result = subprocess.run([POWERSHELL, "-NoProfile", "-NonInteractive", "-Command", script],
-                                capture_output=True, timeout=12, creationflags=subprocess.CREATE_NO_WINDOW)
+                                capture_output=True, timeout=12, creationflags=subprocess.CREATE_NO_WINDOW,
+                                cwd=program_folder(POWERSHELL))
         # Windows PowerShell redirected output uses the system OEM encoding.
         output = json.loads(result.stdout.decode("utf-8-sig", errors="replace") or "[]")
         names.update(str(item).casefold() for item in output if item and str(item).lower().endswith(".exe"))

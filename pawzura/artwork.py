@@ -52,7 +52,7 @@ def has_large_separate_figures(image):
 
 
 def asset_root():
-    return Path(os.environ.get("LOCALAPPDATA", Path.home() / ".local/share")) / "Pawzura" / "artwork"
+    return Path(os.environ.get("LOCALAPPDATA") or Path.home() / ".local/share") / "Pawzura" / "artwork"
 
 
 def valid_art_id(value):

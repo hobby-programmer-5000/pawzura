@@ -4,6 +4,7 @@ import argparse
 import ctypes
 import json
 import logging
+import os
 from pathlib import Path
 from queue import Empty
 import sys
@@ -268,6 +269,21 @@ class Companion:
         self.bridge.stop()
 
 
+def leave_start_folder(args):
+    """Makes the paths from the command line full paths, then, as a packaged EXE, makes the EXE's own folder the
+    current folder. Windows also looks in the current folder for a DLL that a program asks for by name, and a
+    shortcut or a command line can start Pawzura anywhere."""
+    for name in ("settings_file", "capture"):
+        value = getattr(args, name, None)
+        if value is not None:
+            setattr(args, name, Path(os.path.abspath(value)))
+    if getattr(sys, "frozen", False):
+        try:
+            os.chdir(Path(sys.executable).resolve().parent)
+        except OSError:
+            pass
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Pawzura · Windows SD desktop companion")
     parser.add_argument("--settings", action="store_true", help="Open settings on launch")
@@ -276,6 +292,7 @@ def main(argv=None):
     parser.add_argument("--smoke-check", action="store_true", help="Render offscreen and exit; no monitoring or settings writes")
     parser.add_argument("--capture", type=Path, help="Capture settings PNG during --smoke-check")
     args = parser.parse_args(argv)
+    leave_start_folder(args)
     if not windows.IS_WINDOWS and not args.smoke_check:
         parser.error("Desktop integration requires Windows 10/11")
     if windows.IS_WINDOWS:
@@ -284,14 +301,12 @@ def main(argv=None):
         except (AttributeError, OSError):
             pass
     if args.smoke_check:
-        import os
         os.environ["QT_QPA_PLATFORM"] = "offscreen"
     app = QApplication([sys.argv[0]])
     if args.smoke_check and windows.IS_WINDOWS:
         # The offscreen Qt plugin has no Windows font database integration.
-        import os
         for font in ("segoeui.ttf", "malgun.ttf"):
-            QFontDatabase.addApplicationFont(str(Path(os.environ.get("WINDIR", r"C:\Windows")) / "Fonts" / font))
+            QFontDatabase.addApplicationFont(str(Path(os.environ.get("WINDIR") or r"C:\Windows") / "Fonts" / font))
     app.setApplicationName("Pawzura")
     app.setOrganizationName("Pawzura")
     app.setQuitOnLastWindowClosed(False)
