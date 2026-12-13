@@ -140,6 +140,7 @@ def defaults() -> dict:
         "version": 1, "language": "en", "theme": "dark", "start_at_login": False,
         "advanced_models": False, "vram_tier": 0,
         "guard_enabled": False, "preview_only": True, "pet_visible": True, "walk_direction": "right",
+        "walk_behind_windows": True,
         "pet_pinned": False, "pet_position": None,
         "application_control_enabled": True, "browser_control_enabled": False,
         "allowed_apps": DEFAULT_APPS.copy(), "startup_apps": [],
@@ -177,6 +178,8 @@ class Settings:
         if self.data.get("walk_direction") not in ("left", "right"):
             self.data["walk_direction"] = "right"
         self.data["application_control_enabled"] = self.data["application_control_enabled"] is True
+        raw_behind = self.data.get("walk_behind_windows", True)
+        self.data["walk_behind_windows"] = raw_behind if type(raw_behind) is bool else True
         self.data["pet_pinned"] = self.data.get("pet_pinned") is True
         self.data["pet_position"] = safe_pet_position(self.data.get("pet_position"))
         self.data["advanced_models"] = self.data.get("advanced_models") is True
@@ -214,6 +217,8 @@ class Settings:
                 raise ValueError("Choose left or right walking direction")
             if type(candidate.get("application_control_enabled")) is not bool:
                 raise ValueError("Choose whether to enable application control")
+            if type(candidate.get("walk_behind_windows")) is not bool:
+                raise ValueError("Choose whether the companion walks behind windows")
             if type(candidate.get("pet_pinned")) is not bool:
                 raise ValueError("Choose whether to pin the companion")
             position = candidate.get("pet_position")

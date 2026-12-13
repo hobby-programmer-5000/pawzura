@@ -1,5 +1,6 @@
 """Exact hosts with optional path sections and query constraints."""
-from collections import Counter
+from collections import Counter, defaultdict
+from functools import lru_cache
 from ipaddress import ip_address
 from pathlib import PureWindowsPath
 import re
@@ -50,14 +51,22 @@ def allowed_settings_page(url: str, browser: str) -> bool:
     return False
 
 
+@lru_cache(maxsize=2048)
 def normalize_app(value: str) -> str:
     return PureWindowsPath(value.strip().strip('"')).name.casefold()
 
 
+@lru_cache(maxsize=256)
+def _expanded_app_set(allowed: tuple[str, ...], startup: tuple[str, ...]) -> frozenset[str]:
+    return frozenset(expand_app_aliases(list(allowed) + list(startup)))
+
+
 def allowed_app(executable: str, config: dict) -> bool:
-    allowed = config["allowed_apps"] + config.get("startup_apps", [])
+    norm = normalize_app(executable)
     # Browser windows are NEVER controlled by the native app guardian.
-    return is_browser(executable) or protected_helper(executable) or normalize_app(executable) in expand_app_aliases(allowed)
+    if norm in BROWSER_EXECUTABLES or norm in PROTECTED_HELPERS:
+        return True
+    return norm in _expanded_app_set(tuple(config["allowed_apps"]), tuple(config.get("startup_apps", ())))
 
 
 def protected_helper(executable: str) -> bool:
@@ -80,7 +89,18 @@ class SiteRuleError(ValueError):
         }[code])
 
 
+@lru_cache(maxsize=1024)
+def _split_cached(value: str, allow_wildcard: bool):
+    return _split_uncached(value, allow_wildcard)
+
+
 def _split(value: str, allow_wildcard=False):
+    if not isinstance(value, str):
+        raise SiteRuleError()
+    return _split_cached(value, bool(allow_wildcard))
+
+
+def _split_uncached(value: str, allow_wildcard=False):
     if not isinstance(value, str) or not value.strip() or re.search(r"[\x00-\x20\x7f]", value.strip()):
         raise SiteRuleError()
     value = value.strip()
@@ -147,6 +167,77 @@ def site_rule(value: str) -> str:
     return urlunsplit((parsed.scheme, authority, path, query, ""))
 
 
+_BAD_PATH = object()
+
+
+@lru_cache(maxsize=1024)
+def _compile_rule(rule: str):
+    try:
+        base, base_host, base_port, wildcard = _split(site_rule(rule), allow_wildcard=True)
+        req_pairs = parse_qsl(base.query, keep_blank_values=True)
+        if req_pairs:
+            grouped = defaultdict(list)
+            for k, v in req_pairs:
+                grouped[k].append(v)
+            required = tuple((k, Counter(vals)) for k, vals in grouped.items())
+        else:
+            required = ()
+        base_path = base.path
+        return (base.scheme, base_host, base_port, wildcard, base_path, base_path + "/" if base_path else "", required)
+    except (ValueError, UnicodeError, TypeError):
+        return None
+
+
+@lru_cache(maxsize=128)
+def _compile_rule_set(rules_tuple: tuple[str, ...]):
+    has_loopback = False
+    exact = defaultdict(list)
+    wild = defaultdict(list)
+    for rule in rules_tuple:
+        if rule == LOOPBACK_RULE:
+            has_loopback = True
+            continue
+        compiled = _compile_rule(rule)
+        if compiled is None:
+            continue
+        scheme, base_host, base_port, wildcard, _, _, _ = compiled
+        if wildcard:
+            wild[(scheme, base_port)].append(compiled)
+        else:
+            exact[(scheme, base_host, base_port)].append(compiled)
+    return (
+        has_loopback,
+        {k: tuple(v) for k, v in exact.items()},
+        {k: tuple(v) for k, v in wild.items()},
+    )
+
+
+def _match_compiled_rule(compiled, parsed, parsed_path_box, actual_query_box) -> bool:
+    _, _, _, _, base_path, base_path_prefix, required = compiled
+    if base_path:
+        path = parsed_path_box[0]
+        if path is None:
+            try:
+                path = _path(parsed.path)
+            except (ValueError, UnicodeError, TypeError):
+                path = _BAD_PATH
+            parsed_path_box[0] = path
+        if path is _BAD_PATH or (path != base_path and not path.startswith(base_path_prefix)):
+            return False
+    if required:
+        actual_map = actual_query_box[0]
+        if actual_map is None:
+            grouped = defaultdict(Counter)
+            for k, v in parse_qsl(parsed.query, keep_blank_values=True):
+                grouped[k][v] += 1
+            actual_map = grouped
+            actual_query_box[0] = actual_map
+        for key, req_counter in required:
+            if actual_map.get(key) != req_counter:
+                return False
+    return True
+
+
 def allowed_url(url: str, rules: list[str], *, browser: str | None = None, allow_settings: bool = False) -> bool:
     try:
         if allow_settings is True and allowed_settings_page(url, browser):
@@ -155,30 +246,18 @@ def allowed_url(url: str, rules: list[str], *, browser: str | None = None, allow
         if url.split("#", 1)[0].split("?", 1)[0].rstrip("/") in INTERNAL_PAGES:
             return True
         parsed, host, port, _ = _split(url)
-        if host == LOOPBACK_RULE and LOOPBACK_RULE in rules and url.lower().startswith(("http://", "https://")):
+        str_rules = tuple(r for r in rules if isinstance(r, str))
+        has_loopback, exact_map, wild_map = _compile_rule_set(str_rules)
+        if host == LOOPBACK_RULE and has_loopback and url.lower().startswith(("http://", "https://")):
             return True
-        for rule in rules:
-            if rule == LOOPBACK_RULE:
-                continue
-            try:
-                base, base_host, base_port, wildcard = _split(site_rule(rule), allow_wildcard=True)
-                if parsed.scheme != base.scheme or port != base_port:
-                    continue
-                if not (host.endswith("." + base_host) if wildcard else host == base_host):
-                    continue
-                if base.path:
-                    path = _path(parsed.path)
-                    if path != base.path and not path.startswith(base.path + "/"):
-                        continue
-                required = parse_qsl(base.query, keep_blank_values=True)
-                actual = parse_qsl(parsed.query, keep_blank_values=True)
-                if any(Counter(v for k, v in actual if k == key) != Counter(v for k, v in required if k == key)
-                       for key in {k for k, _ in required}):
-                    continue
+        parsed_path_box = [None]
+        actual_query_box = [None]
+        for compiled in exact_map.get((parsed.scheme, host, port), ()):
+            if _match_compiled_rule(compiled, parsed, parsed_path_box, actual_query_box):
                 return True
-            except (ValueError, UnicodeError, TypeError):
-                # One damaged saved entry must not invalidate other valid rules.
-                continue
+        for compiled in wild_map.get((parsed.scheme, port), ()):
+            if host.endswith("." + compiled[1]) and _match_compiled_rule(compiled, parsed, parsed_path_box, actual_query_box):
+                return True
     except (ValueError, UnicodeError, TypeError):
         return False
     return False

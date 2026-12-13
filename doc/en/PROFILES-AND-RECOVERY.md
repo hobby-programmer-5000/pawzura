@@ -22,7 +22,9 @@ System windows, known browser windows and the app itself remain protected. Detec
 
 ## Move the companion out of your way
 
-Right-click the companion (or double-click it) → **General → Pin companion at its current position → Save settings**. It stops roaming at its current resting position. Clear that checkbox and save to resume walking above the taskbar in the selected direction.
+By default, **General → Walk behind windows without blocking the cursor** is enabled: while walking above the taskbar, the companion stays behind open application windows (`HWND_BOTTOM`) and passes mouse clicks through (`WS_EX_TRANSPARENT`) so it never interferes with your cursor or work. It rises briefly above target windows only during bite animations, then moves back behind windows afterward. To click, drag or double-click the companion directly, turn this mode off in **General** or from the tray icon (**Turn behind-windows walking off**).
+
+Right-click the companion (when interactive) or open settings from the tray icon → **General → Pin companion at its current position → Save settings**. It stops roaming at its current resting position. Clear that checkbox and save to resume walking above the taskbar in the selected direction.
 
 You can also **hold the left mouse button on the companion, drag it, then release**. A drop immediately pins the companion and saves that location locally; no extra Save click is needed. A short click still cycles wave/hop/cheer. Dragging uses a movement threshold so small pointer movements remain clicks. The whole companion is kept inside the nearest monitor's available work area; extended displays and negative origins use Qt logical coordinates.
 

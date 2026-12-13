@@ -32,6 +32,8 @@ TEXT = {
         "walk_direction": "걷기 방향", "walk_right": "오른쪽", "walk_left": "왼쪽",
         "pin": "현재 위치에 캐릭터 고정",
         "pin_help": "저장하면 걷기를 멈춥니다. 좌클릭으로 끌어 놓으면 이동·고정 위치를 즉시 저장합니다. 고정을 해제하고 저장하면 작업표시줄 위를 다시 걷습니다. 차단 동작 후에는 고정 위치로 돌아옵니다.",
+        "walk_behind_windows": "걸을 때 프로그램 뒤로 이동 (커서 방해 방지)",
+        "walk_behind_windows_help": "걷는 동안 캐릭터가 실행 중인 프로그램 뒤편으로 움직이고 마우스 클릭이 그대로 통과합니다. 깨물기 동작 중에만 잠시 앞으로 나타나며, 위치를 고정하거나 이 옵션을 끄면 직접 클릭·드래그할 수 있습니다. 트레이 메뉴에서도 바로 켜고 끌 수 있습니다.",
         "walk_help": "설정 저장 후 모든 캐릭터에 적용됩니다. 고정하지 않은 경우 깨물기가 끝나면 작업표시줄 위에서 선택한 방향으로 다시 걷습니다.",
         "theme_help": "선택하면 바로 미리 봅니다. 다음 실행에도 유지하려면 설정 저장을 누르세요.",
         "advanced": "고급", "advanced_models": "큰 도형 해석 모델 사용 (외형 틀은 동일)",
@@ -118,6 +120,8 @@ TEXT = {
         "walk_direction": "Walking direction", "walk_right": "Right", "walk_left": "Left",
         "pin": "Pin companion at its current position",
         "pin_help": "Save to stop roaming. Left-drag and release to move, pin and save immediately. Uncheck and save to resume walking above the taskbar. Guardian actions return to the pinned position.",
+        "walk_behind_windows": "Walk behind windows without blocking the cursor",
+        "walk_behind_windows_help": "While walking, the companion moves behind open application windows and lets mouse clicks pass through. It rises briefly only during bite animations; pin it or turn this option off (here or from the tray menu) to click or drag it directly.",
         "walk_help": "Save settings to apply to every character type. When unpinned, bites return to the taskbar and resume your chosen walking direction.",
         "theme_help": "Preview immediately. Save settings to keep your choice for next launch.",
         "advanced": "Advanced", "advanced_models": "Enable larger trait interpreters (same shapes)",
@@ -529,6 +533,11 @@ class SettingsDialog(QDialog):
         self.pin.setToolTip(self.t["pin_help"])
         layout.addWidget(self.pin)
         layout.addWidget(self.label(self.t["pin_help"]))
+        self.walk_behind_windows = QCheckBox(self.t["walk_behind_windows"])
+        self.walk_behind_windows.setChecked(self.config["walk_behind_windows"])
+        self.walk_behind_windows.setToolTip(self.t["walk_behind_windows_help"])
+        layout.addWidget(self.walk_behind_windows)
+        layout.addWidget(self.label(self.t["walk_behind_windows_help"]))
         form = QFormLayout()
         self.language = QComboBox()
         self.language.addItem("English", "en")
@@ -1132,6 +1141,7 @@ class SettingsDialog(QDialog):
             updates = {"guard_enabled": self.guard.isChecked(), "preview_only": self.preview.isChecked(),
                        "application_control_enabled": self.application_control.isChecked(),
                        "pet_pinned": self.pin.isChecked(),
+                       "walk_behind_windows": self.walk_behind_windows.isChecked(),
                        "pet_position": position,
                        "browser_control_enabled": self.website_control.isChecked(),
                        "pet_visible": self.visible.isChecked(), "start_at_login": self.startup.isChecked(),

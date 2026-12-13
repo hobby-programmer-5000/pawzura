@@ -52,4 +52,4 @@ Windows 10 (1809+) / Windows 11 · x64 · Python 3.12–3.15 · MIT · [![Antigr
 | --- | --- | --- |
 | [hobby-programmer-5000](https://github.com/hobby-programmer-5000) | [Antigravity (DeepMind)](doc/ko/CONTRIBUTORS.md) | [ChatGPT (Codex)](https://github.com/apps/chatgpt-codex-connector) |
 
-자체 코드 [MIT](LICENSE) · [그림 정책](doc/ko/ASSET-LICENSING.md). [기여 역할](doc/ko/CONTRIBUTORS.md) · [0.8.0 변경](doc/ko/RELEASE-v0.8.0.md) · [전체 안내](doc/README.ko.md).
+자체 코드 [MIT](LICENSE) · [그림 정책](doc/ko/ASSET-LICENSING.md). [기여 역할](doc/ko/CONTRIBUTORS.md) · [0.9.0 변경](doc/ko/RELEASE-v0.9.0.md) · [전체 안내](doc/README.ko.md).

@@ -84,14 +84,12 @@ class Bridge:
             return time.monotonic() - self.peers.get(browser, float("-inf")) < 5
 
     def status(self, data: dict) -> dict:
-        config = self.settings.snapshot()
         browser = data.get("browser")
-        if browser not in config["browsers"]:
-            raise ValueError("Unknown browser")
+        guard_enabled, browser_control, preview, _, policy_key, browser_info = self._policy_snapshot(browser)
         with self.lock:
             self.peers[browser] = time.monotonic()
-            self._sync_policy_locked(config)
-        return {"enabled": bool(config["guard_enabled"] and config.get("browser_control_enabled", False) and config["browsers"][browser]["enabled"]), "preview": config["preview_only"]}
+            self._sync_policy_locked(policy_key)
+        return {"enabled": bool(guard_enabled and browser_control and browser_info[0]), "preview": preview}
 
     def invalidate_tickets(self):
         with self.lock:
@@ -106,29 +104,60 @@ class Bridge:
             except Empty:
                 break
 
-    def _sync_policy_locked(self, config):
-        policy = json.dumps([config["guard_enabled"], config.get("browser_control_enabled", False),
-                             config["preview_only"], config.get("active_profile"), config["browsers"]], sort_keys=True)
-        if self.policy != policy:
+    def _sync_policy_locked(self, policy_key):
+        if self.policy != policy_key:
             self._invalidate_tickets_locked()
-            self.policy = policy
+            self.policy = policy_key
+
+    def _policy_snapshot(self, browser):
+        with self.settings.lock:
+            cfg = self.settings.data
+            browsers = cfg["browsers"]
+            if not isinstance(browser, str) or browser not in browsers:
+                raise ValueError("Unknown browser")
+            guard_enabled = cfg["guard_enabled"]
+            browser_control = cfg.get("browser_control_enabled", False)
+            preview = cfg["preview_only"]
+            active_profile = cfg.get("active_profile")
+            policy_key = (
+                guard_enabled,
+                browser_control,
+                preview,
+                active_profile,
+                tuple(
+                    (
+                        name,
+                        entry.get("enabled", False),
+                        entry.get("allow_settings_pages", True),
+                        tuple(entry.get("allowed_sites", ())),
+                    )
+                    for name, entry in sorted(browsers.items())
+                ),
+            )
+            entry = browsers[browser]
+            browser_info = (
+                entry.get("enabled", False),
+                entry.get("allow_settings_pages", True),
+                tuple(entry.get("allowed_sites", ())),
+            )
+            return guard_enabled, browser_control, preview, active_profile, policy_key, browser_info
 
     def evaluate(self, data: dict) -> dict:
-        config = self.settings.snapshot()
         browser = data.get("browser")
-        if browser not in config["browsers"]:
-            raise ValueError("Unknown browser")
+        guard_enabled, browser_control, preview, active_profile, policy_key, browser_info = self._policy_snapshot(browser)
         tabs = data.get("tabs", [])
         if not isinstance(tabs, list) or len(tabs) > 200:
             raise ValueError("Invalid tabs")
         now = time.monotonic()
         with self.lock:
-            self._sync_policy_locked(config)
+            self._sync_policy_locked(policy_key)
             # Setup completion requires the new status handshake, not an older
             # extension's URL-evaluation traffic from a different installation.
             self.tickets = {k: v for k, v in self.tickets.items() if now - v["created"] < 20}
-            enabled = config["guard_enabled"] and config.get("browser_control_enabled", False) and config["browsers"][browser]["enabled"]
-            preview = config["preview_only"]
+            browser_enabled, allow_settings, allowed_sites = browser_info
+            enabled = guard_enabled and browser_control and browser_enabled
+            policy_prefix = repr((active_profile, preview, browser_info)) if enabled else ""
+            key_to_ticket = {v["key"]: k for k, v in self.tickets.items()}
             decisions = []
             seen = self.preview_seen.get(browser, set())
             blocked = set()
@@ -136,24 +165,24 @@ class Bridge:
                 if not isinstance(tab, dict) or not isinstance(tab.get("id"), int) or not isinstance(tab.get("url"), str):
                     continue
                 url = tab["url"][:8192]
-                browser_rules = config["browsers"][browser]
-                allowed = not enabled or allowed_url(url, browser_rules["allowed_sites"], browser=browser,
-                                                    allow_settings=browser_rules.get("allow_settings_pages", True))
+                allowed = not enabled or allowed_url(url, allowed_sites, browser=browser,
+                                                    allow_settings=allow_settings)
                 entry = {"id": tab["id"], "url": url, "allowed": allowed, "close": False}
                 if not allowed:
-                    policy = json.dumps([config.get("active_profile"), config["preview_only"], config["browsers"][browser]], sort_keys=True)
-                    key = f"{policy}:{browser}:{tab['id']}:{url}"
+                    key = f"{policy_prefix}:{browser}:{tab['id']}:{url}"
                     fingerprint = hashlib.sha256(key.encode()).digest()
                     blocked.add(fingerprint)
-                    ticket = next((k for k, v in self.tickets.items() if v["key"] == key), None)
+                    ticket = key_to_ticket.get(key)
                     if preview:
                         # A preview is a single demonstration, not a repeating close attempt.
                         if ticket and fingerprint not in seen:
                             del self.tickets[ticket]
+                            del key_to_ticket[key]
                         ticket = None
                     if (not preview or fingerprint not in seen) and not ticket and not self.events.full() and len(self.tickets) < 256:
                         ticket = secrets.token_hex(12)
                         self.tickets[ticket] = {"key": key, "created": now, "ready": False}
+                        key_to_ticket[key] = ticket
                         self.events.put_nowait({"ticket": ticket, "browser": browser,
                                                "active": bool(tab.get("active")), "preview": preview})
                     if ticket:

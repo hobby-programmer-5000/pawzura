@@ -7,6 +7,7 @@ import time
 from PySide6.QtCore import QPointF, QRectF, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen, QPolygonF, QCursor
 from PySide6.QtWidgets import QApplication, QWidget
+from . import windows
 from .config import safe_character, safe_pet_position
 
 
@@ -412,7 +413,7 @@ class Pet(QWidget):
     drag_started = Signal()
     placement_changed = Signal(dict)
 
-    def __init__(self, spec, language="en", walk_direction="right"):
+    def __init__(self, spec, language="en", walk_direction="right", walk_behind_windows=True):
         super().__init__(None, Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowStaysOnTopHint | Qt.WindowType.Tool | Qt.WindowType.WindowDoesNotAcceptFocus)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
@@ -422,6 +423,8 @@ class Pet(QWidget):
         self.phase = 0.0
         self.walk_direction = -1 if walk_direction == "left" else 1
         self.direction = self.walk_direction
+        self.walk_behind_windows = walk_behind_windows is True
+        self._window_layer = None
         self.last_tick = time.monotonic()
         self.action = None
         self.pinned = False
@@ -473,7 +476,43 @@ class Pet(QWidget):
         if index is not None:
             self.use_screen(screens[index])
         self.px, self.py = fitted.x(), fitted.y()
-        self.move(round(self.px), round(self.py))
+        nx, ny = round(self.px), round(self.py)
+        if (nx, ny) != (self.x(), self.y()):
+            self.move(nx, ny)
+
+    def desired_window_layer(self) -> str:
+        if self.action is not None:
+            return "bite"
+        if self.walk_behind_windows and not self.pinned and not self.pointer_active:
+            return "behind"
+        return "interactive"
+
+    def sync_window_layer(self, force: bool = False) -> str:
+        mode = self.desired_window_layer()
+        if mode == "behind" and self.hovered:
+            self.hovered = False
+        if mode == "behind":
+            self.setCursor(Qt.CursorShape.ArrowCursor)
+        elif self.dragging:
+            self.setCursor(Qt.CursorShape.ClosedHandCursor)
+        else:
+            self.setCursor(Qt.CursorShape.PointingHandCursor)
+        if not force and mode == self._window_layer:
+            return mode
+        self._window_layer = mode
+        if self.isVisible() or self.testAttribute(Qt.WidgetAttribute.WA_WState_Created):
+            behind = mode == "behind"
+            windows.set_pet_window_layer(int(self.winId()), topmost=not behind, pass_through=behind, bottom=behind)
+        return mode
+
+    def set_walk_behind_windows(self, enabled: bool):
+        self.walk_behind_windows = enabled is True
+        self.sync_window_layer(force=True)
+        self.update()
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        self.sync_window_layer(force=True)
 
     def set_placement(self, pinned, position=None):
         self.pinned = pinned is True
@@ -484,6 +523,7 @@ class Pet(QWidget):
             if screen:
                 self.py = float(max(screen.availableGeometry().top(), screen.availableGeometry().bottom() - self.height() + 1))
                 self.move(round(self.px), round(self.py))
+        self.sync_window_layer(force=True)
         self.update()
 
     def set_walk_direction(self, direction):
@@ -498,6 +538,8 @@ class Pet(QWidget):
         return True
 
     def enterEvent(self, event):
+        if self.desired_window_layer() == "behind":
+            return
         self.hovered = True
         self.look_direction = -1 if QCursor.pos().x() < self.geometry().center().x() else 1
         self.update()
@@ -540,6 +582,7 @@ class Pet(QWidget):
             self.pinned = True
         self.reset_pointer()
         if dragged:
+            self.sync_window_layer(force=True)
             self.placement_changed.emit(self.resting_position())
         elif active and not self._suppress_click and not self.action:
             kind = ("wave", "hop", "cheer")[self.click_count % 3]
@@ -548,10 +591,13 @@ class Pet(QWidget):
         self._suppress_click = False
         event.accept()
 
-    def reset_pointer(self):
+    def reset_pointer(self, *, sync: bool = True):
         self._press_global = None
         self.dragging = False
-        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        if sync:
+            self.sync_window_layer()
+        else:
+            self.setCursor(Qt.CursorShape.ArrowCursor if self.desired_window_layer() == "behind" else Qt.CursorShape.PointingHandCursor)
 
     def event(self, event):
         # A lost mouse grab or hiding the pet must not leave a stuck held gesture.
@@ -573,9 +619,12 @@ class Pet(QWidget):
 
     def use_screen(self, screen):
         handle = self.windowHandle()
-        if handle is not None and handle.screen() != screen:
+        changed = handle is not None and handle.screen() != screen
+        if changed:
             handle.setScreen(screen)
         self.setFixedSize(144, 146)
+        if changed:
+            self.sync_window_layer(force=True)
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
@@ -658,6 +707,7 @@ class Pet(QWidget):
             "phys_point": phys_point, "point_dpr": to_dpr,
             "point": point, "callback": callback, "hit": False, "label": label, "marker": marker,
         }
+        self.sync_window_layer(force=True)
         # Even when the pet is hidden, preserve the timing for browser close acknowledgements.
         return True
 
@@ -666,6 +716,7 @@ class Pet(QWidget):
             self.px, self.py = self.action["from"].x(), self.action["from"].y()
         self.clear_marker()
         self.action = None
+        self.direction = self.walk_direction
         self.reaction = None
         self.hovered = False
         self._motion_key = None
@@ -682,6 +733,7 @@ class Pet(QWidget):
             if screen is not None:
                 self.use_screen(screen)
             self.move(round(self.px), round(self.py))
+        self.sync_window_layer(force=True)
 
     def clear_marker(self):
         marker = self.action.get("marker") if self.action else None
@@ -691,7 +743,7 @@ class Pet(QWidget):
 
     def dispose(self):
         self.timer.stop()
-        self.reset_pointer()
+        self.reset_pointer(sync=False)
         self.reaction = None
         self.hovered = False
         self.clear_marker()
@@ -716,6 +768,10 @@ class Pet(QWidget):
         self.deleteLater()
 
     def tick(self):
+        action = self.action
+        visible = self.isVisible()
+        if action is None and not visible:
+            return
         now = time.monotonic()
         dt = min(0.1, now - self.last_tick)
         self.last_tick = now
@@ -776,6 +832,7 @@ class Pet(QWidget):
                 self.clear_marker()
                 self.action = None
                 self.direction = self.walk_direction
+                self.sync_window_layer(force=True)
                 # Return to the current desktop floor, even if the saved launch
                 # point was stale after a display/overlay geometry transition.
                 action_screen = _pick_screen(pos + QPointF(72, 72), screens, lambda s: QRectF(s.geometry())) or QApplication.primaryScreen()
@@ -785,7 +842,7 @@ class Pet(QWidget):
                     pos.setY(max(area.top(), min(pos.y(), area.bottom() - self.height() + 1)) if self.pinned else
                              max(area.top(), area.bottom() - self.height() + 1))
             self.px, self.py = pos.x(), pos.y()
-        elif self.isVisible():
+        elif visible:
             screens = self.screens()
             if not screens:
                 return
@@ -826,7 +883,9 @@ class Pet(QWidget):
             display_y = max(screen.availableGeometry().top(), self.py - math.sin(elapsed * math.pi) * 28) if screen else self.py
         if action_screen is not None:
             self.use_screen(action_screen)
-        self.move(round(self.px), round(display_y))
+        nx, ny = round(self.px), round(display_y)
+        if (nx, ny) != (self.x(), self.y()):
+            self.move(nx, ny)
         self.update()
 
     def paintEvent(self, _):

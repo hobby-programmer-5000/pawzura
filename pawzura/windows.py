@@ -47,6 +47,35 @@ if IS_WINDOWS:
     user.IsIconic.argtypes = [W.HWND]
     user.GetWindowLongPtrW.argtypes = [W.HWND, C.c_int]
     user.GetWindowLongPtrW.restype = C.c_ssize_t
+    user.SetWindowLongPtrW.argtypes = [W.HWND, C.c_int, C.c_ssize_t]
+    user.SetWindowLongPtrW.restype = C.c_ssize_t
+    user.SetWindowPos.argtypes = [W.HWND, W.HWND, C.c_int, C.c_int, C.c_int, C.c_int, W.UINT]
+    user.SetWindowPos.restype = W.BOOL
+
+
+_GWL_EXSTYLE = -20
+_WS_EX_TRANSPARENT = 0x00000020
+_WS_EX_NOACTIVATE = 0x08000000
+_HWND_TOPMOST = -1
+_HWND_NOTOPMOST = -2
+_HWND_BOTTOM = 1
+_SWP_NOSIZE = 0x0001
+_SWP_NOMOVE = 0x0002
+_SWP_NOACTIVATE = 0x0010
+_SWP_FRAMECHANGED = 0x0020
+
+
+def set_pet_window_layer(hwnd: int, *, topmost: bool, pass_through: bool, bottom: bool = False) -> bool:
+    """Update Z-order and mouse pass-through on an existing Win32 HWND without hiding or activating it."""
+    if not IS_WINDOWS or type(hwnd) is not int or hwnd <= 0 or not user.IsWindow(hwnd):
+        return False
+    ex_style = int(user.GetWindowLongPtrW(hwnd, _GWL_EXSTYLE))
+    new_ex = ((ex_style | _WS_EX_TRANSPARENT) if pass_through else (ex_style & ~_WS_EX_TRANSPARENT)) | _WS_EX_NOACTIVATE
+    if new_ex != ex_style:
+        user.SetWindowLongPtrW(hwnd, _GWL_EXSTYLE, new_ex)
+    insert_after = C.c_void_p(_HWND_TOPMOST if topmost else (_HWND_BOTTOM if bottom else _HWND_NOTOPMOST))
+    flags = _SWP_NOMOVE | _SWP_NOSIZE | _SWP_NOACTIVATE | _SWP_FRAMECHANGED
+    return bool(user.SetWindowPos(hwnd, insert_after, 0, 0, 0, 0, flags))
 
 
 def ordinary_app_window(style: int, extended_style: int) -> bool:

@@ -24,7 +24,8 @@ from .instance import AlreadyRunningError, acquire_instance_lock
 class Companion:
     def __init__(self, app, settings):
         self.app, self.settings = app, settings
-        self.pet = Pet(settings.snapshot()["character"], settings.snapshot()["language"], settings.snapshot()["walk_direction"])
+        initial = settings.snapshot()
+        self.pet = Pet(initial["character"], initial["language"], initial["walk_direction"], initial["walk_behind_windows"])
         self.pet.settings_requested.connect(self.show_settings)
         self.pet.placement_changed.connect(self.save_placement)
         self.dialog = None
@@ -68,6 +69,7 @@ class Companion:
             ("설정 열기" if ko else "Open settings", self.show_settings),
             (("집중 지킴이 끄기" if config["guard_enabled"] else "집중 지킴이 켜기") if ko else ("Pause guardian" if config["guard_enabled"] else "Enable guardian"), self.toggle_guard),
             (("캐릭터 숨기기" if config["pet_visible"] else "캐릭터 보이기") if ko else ("Hide companion" if config["pet_visible"] else "Show companion"), self.toggle_pet),
+            (("프로그램 뒤로 걷기 끄기" if config["walk_behind_windows"] else "프로그램 뒤로 걷기 켜기") if ko else ("Turn behind-windows walking off" if config["walk_behind_windows"] else "Turn behind-windows walking on"), self.toggle_walk_behind_windows),
             ("캐릭터 화면 복구" if ko else "Recover companion on screen", self.recover_pet),
             (("사이트 제어 끄기" if config["browser_control_enabled"] else "사이트 제어 켜기") if ko else ("Turn website control off" if config["browser_control_enabled"] else "Turn website control on"), self.toggle_browser_control),
         ]
@@ -96,6 +98,10 @@ class Companion:
         self.settings.save({"pet_visible": not self.settings.snapshot()["pet_visible"]})
         self.apply()
 
+    def toggle_walk_behind_windows(self):
+        self.settings.save({"walk_behind_windows": not self.settings.snapshot()["walk_behind_windows"]})
+        self.apply()
+
     def toggle_browser_control(self):
         self.settings.save({"browser_control_enabled": not self.settings.snapshot()["browser_control_enabled"]})
         self.apply()
@@ -105,13 +111,16 @@ class Companion:
         self.settings.save({"pet_visible": True, "pet_position": None})
         self.bridge.invalidate_tickets()
         self.pet.dispose()
-        self.pet = Pet(self.settings.snapshot()["character"], self.settings.snapshot()["language"], self.settings.snapshot()["walk_direction"])
+        config = self.settings.snapshot()
+        self.pet = Pet(config["character"], config["language"], config["walk_direction"], config["walk_behind_windows"])
         self.pet.settings_requested.connect(self.show_settings)
         self.pet.placement_changed.connect(lambda position: Companion.save_placement(self, position))
         self.pet.drag_started.connect(self.bridge.invalidate_tickets)
-        self.pet.set_placement(self.settings.snapshot()["pet_pinned"])
+        self.pet.set_placement(config["pet_pinned"])
         self.pet.show()
-        self.pet.raise_()
+        if self.pet.desired_window_layer() != "behind":
+            self.pet.raise_()
+        self.pet.sync_window_layer(force=True)
         self.refresh_menu()
         if self.dialog:
             self.dialog.visible.setChecked(True)
@@ -136,6 +145,7 @@ class Companion:
         self.pet.set_placement(config["pet_pinned"], config["pet_position"])
         self.pet.spec = config["character"]
         self.pet.set_walk_direction(config["walk_direction"])
+        self.pet.set_walk_behind_windows(config["walk_behind_windows"])
         self.pet.set_language(config["language"])
         self.pet.setVisible(config["pet_visible"])
         self.tray.setIcon(self.make_icon())
@@ -144,6 +154,8 @@ class Companion:
         self.observed.clear()
         self.previewed.clear()
         if self.dialog:
+            if hasattr(self.dialog, "walk_behind_windows"):
+                self.dialog.walk_behind_windows.setChecked(config["walk_behind_windows"])
             self.dialog.website_control.blockSignals(True)
             self.dialog.website_control.setChecked(config["browser_control_enabled"])
             self.dialog.website_control.blockSignals(False)
@@ -165,6 +177,7 @@ class Companion:
         self.dialog.guard.setChecked(config["guard_enabled"])
         self.dialog.visible.setChecked(config["pet_visible"])
         self.dialog.pin.setChecked(config["pet_pinned"])
+        self.dialog.walk_behind_windows.setChecked(config["walk_behind_windows"])
         self.dialog.position_provider = self.pet.resting_position
         self.dialog.website_control.blockSignals(True)
         self.dialog.website_control.setChecked(config["browser_control_enabled"])
@@ -250,8 +263,7 @@ class Companion:
 
     def shutdown(self):
         self.timer.stop()
-        self.pet.timer.stop()
-        self.pet.close()
+        self.pet.dispose()
         self.tray.hide()
         self.bridge.stop()
 
