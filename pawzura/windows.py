@@ -11,6 +11,8 @@ import subprocess
 import sys
 
 IS_WINDOWS = sys.platform == "win32"
+# Full path: a bare "powershell.exe" is searched next to this EXE and in the current folder before System32.
+POWERSHELL = str(Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32" / "WindowsPowerShell" / "v1.0" / "powershell.exe")
 
 
 @dataclass(frozen=True)
@@ -190,7 +192,7 @@ $names = foreach ($dir in $dirs) {
 ConvertTo-Json -InputObject @($names)
 """
     try:
-        result = subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script],
+        result = subprocess.run([POWERSHELL, "-NoProfile", "-NonInteractive", "-Command", script],
                                 capture_output=True, timeout=12, creationflags=subprocess.CREATE_NO_WINDOW)
         # Windows PowerShell redirected output uses the system OEM encoding.
         output = json.loads(result.stdout.decode("utf-8-sig", errors="replace") or "[]")

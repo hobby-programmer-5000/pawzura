@@ -15,6 +15,7 @@ from .characters import DETAIL_MODEL, GenerationError
 from .art_policy import VISION_MODEL, review_art_image, review_art_prompt
 from .artwork import store_artwork, validate_png
 from .model_jobs import serialized
+from .windows import POWERSHELL
 
 TIERS = {2: ("sd15", 384, "sequential"), 4: ("sd15", 512, "model"),
          6: ("sdxl", 768, "sequential"), 8: ("sdxl", 1024, "model")}
@@ -217,7 +218,7 @@ def model_friendly_name(model_id):
 
 def _pull_ollama_model(model, index, total, progress):
     """Pull an Ollama model using local HTTP streaming API with live byte and percent reporting.
-    Falls back to subprocess ollama.exe pull if the local API is unreachable."""
+    Falls back to the installed ollama.exe (full path only, never a PATH or current-folder lookup) if the local API is unreachable."""
     friendly = model_friendly_name(model)
     progress({
         "stage": "art_review_models",
@@ -280,7 +281,10 @@ def _pull_ollama_model(model, index, total, progress):
                         last_completed = reported_done
     except Exception:
         if not pulled_via_http:
-            _run(["ollama.exe", "pull", model], timeout=3600)
+            ollama = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local") / "Programs" / "Ollama" / "ollama.exe"
+            if not ollama.is_file():
+                raise GenerationError("art_runtime_failed") from None
+            _run([ollama, "pull", model], timeout=3600)
 
     progress({
         "stage": "art_review_models",
@@ -297,7 +301,7 @@ def prepare_artwork(tier, progress=lambda code: None, root=None):
         raise GenerationError("art_gpu_required")
     root = root or runtime_root()
     progress("art_installing")
-    _run(["powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
+    _run([POWERSHELL, "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
           "-File", source_dir() / "setup.ps1", "-RuntimeRoot", root], timeout=3600, progress=progress)
     progress("art_downloading")
     worker("prepare", tier, root=root, progress=progress)
@@ -312,7 +316,7 @@ def prepare_artwork(tier, progress=lambda code: None, root=None):
 def prepare_motion(progress=lambda code: None, root=None):
     root = root or runtime_root()
     progress("art_installing")
-    _run(["powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
+    _run([POWERSHELL, "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
           "-File", source_dir() / "setup.ps1", "-RuntimeRoot", root], timeout=3600, progress=progress)
     progress("art_pose_downloading")
     worker("prepare-motion", 8, root=root, progress=progress)

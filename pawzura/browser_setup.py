@@ -84,9 +84,7 @@ def find_browser(browser: str) -> Path | None:
                 candidate = Path(os.environ[variable]) / relative
                 if candidate.is_file():
                     return candidate
-    for name in names:
-        if candidate := shutil.which(name):
-            return Path(candidate)
+    # No PATH lookup: on Windows it would also search the current folder. "Choose browser executable…" covers the rest.
     return None
 
 
