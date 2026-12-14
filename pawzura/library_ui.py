@@ -3,6 +3,7 @@ from PySide6.QtCore import Signal,Qt
 from PySide6.QtWidgets import QDialog,QVBoxLayout,QHBoxLayout,QListWidget,QLabel,QPushButton,QInputDialog,QCheckBox,QMessageBox
 from . import character_library as library
 from .pet import CharacterPreview
+from .theme import apply_theme, make_card, make_helper_label, make_section_title, set_status_kind
 
 TEXT={
  'en':{'save':'Save character…','open':'Saved characters…','title':'Saved characters · local only','name':'Character name (1–64 characters)','saved':'Character saved locally. Saved characters can restore it without generation.','failed':'Cannot save this character. Check local disk space and the artwork/motion files. The current character is retained.','auto_saved':'Saved automatically in Saved characters. You can load this version without generating again.','auto_failed':'Automatic library save failed. Use Save character to retry; the generated files are retained.','help':'Approved artwork and prepared motion are saved as separate versions automatically. Choose a version to preview, then Use this character → Save settings. No model is needed to load it. Local stage caches are retained for re-preparation.','empty':'No saved characters yet. Generate artwork or save the current character.','missing':'The source image or motion pack is missing/corrupt. Restore its local backup; this entry was not applied.','use':'Use this character','close':'Close'},
@@ -74,18 +75,30 @@ class LibraryDialog(QDialog):
     def __init__(self,language='en',theme='dark',parent=None,folder=None,artwork_only=False,current_spec=None,reference_provider=None):
         super().__init__(parent)
         self.folder=folder;self.artwork_only=artwork_only;self.initial_spec=current_spec;self.reference_provider=reference_provider
-        self.t=TEXT.get(language,TEXT['en']);self.setWindowTitle(self.t['title']);self.resize(640,540);self.setMinimumSize(480,480)
-        layout=QVBoxLayout(self)
-        help_label=QLabel(self.t['help']);help_label.setWordWrap(True);layout.addWidget(help_label)
-        row=QHBoxLayout();self.items=QListWidget();row.addWidget(self.items,1)
+        self.t=TEXT.get(language,TEXT['en']);self.setWindowTitle(self.t['title']);self.resize(700,540);self.setMinimumSize(520,480)
+        apply_theme(self,theme)
+        layout=QVBoxLayout(self);layout.setContentsMargins(18,16,18,16);layout.setSpacing(10)
+        title=QLabel(self.t['title']);title.setObjectName('setupTitle');layout.addWidget(title)
+        layout.addWidget(make_helper_label(self.t['help']))
+        row=QHBoxLayout();row.setSpacing(12)
+        list_card,list_layout=make_card(margins=(10,10,10,10),spacing=6)
+        self.items=QListWidget();list_layout.addWidget(self.items,1)
+        row.addWidget(list_card,1)
+        preview_card,preview_layout=make_card(object_name='previewFrame',margins=(14,14,14,14),spacing=8)
         from .config import default_character
-        self.preview=CharacterPreview(default_character());self.preview.setFixedSize(200,220);self.preview.theme=theme;row.addWidget(self.preview)
+        self.preview=CharacterPreview(default_character());self.preview.setFixedSize(210,230);self.preview.theme=theme
+        preview_layout.addWidget(self.preview,0,Qt.AlignmentFlag.AlignCenter)
+        preview_layout.addStretch()
+        row.addWidget(preview_card,0)
         layout.addLayout(row,1)
-        self.status=QLabel('');self.status.setWordWrap(True);self.status.setTextFormat(Qt.TextFormat.PlainText);layout.addWidget(self.status)
+        self.status=QLabel('');self.status.setObjectName('status');self.status.setWordWrap(True);self.status.setTextFormat(Qt.TextFormat.PlainText);set_status_kind(self.status,'neutral');layout.addWidget(self.status)
         self.cleanup=QCheckBox(self.t['cleanup']);self.cleanup.setChecked(True);self.cleanup.setToolTip(self.t['cleanup_help']);layout.addWidget(self.cleanup)
-        buttons=QHBoxLayout();self.remove=QPushButton(self.t['delete']);self.remove.clicked.connect(self.delete_selected);buttons.addWidget(self.remove)
-        self.use=QPushButton(self.t['use']);self.use.clicked.connect(self.choose);buttons.addWidget(self.use)
-        close=QPushButton(self.t['close']);close.clicked.connect(self.reject);buttons.addWidget(close);layout.addLayout(buttons)
+        buttons=QHBoxLayout();buttons.setSpacing(8)
+        self.remove=QPushButton(self.t['delete']);self.remove.setObjectName('danger');self.remove.clicked.connect(self.delete_selected);buttons.addWidget(self.remove)
+        buttons.addStretch()
+        close=QPushButton(self.t['close']);close.clicked.connect(self.reject);buttons.addWidget(close)
+        self.use=QPushButton(self.t['use']);self.use.setObjectName('primary');self.use.clicked.connect(self.choose);buttons.addWidget(self.use)
+        layout.addLayout(buttons)
         self.current=None;self.rows=[];self.items.currentRowChanged.connect(self.select)
         self.refresh(library.identity(current_spec) if current_spec else None)
 

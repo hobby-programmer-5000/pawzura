@@ -34,6 +34,8 @@ def main(dist_dir: Path | None = None, onefile: bool = False):
         raise RuntimeError("Cannot save application icon")
     command = [sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean", "--onedir", "--windowed",
                "--name", "Pawzura", "--icon", str(icon), "--manifest", str(ROOT / "scripts/windows.manifest"),
+               "--add-data", f"{ROOT / 'pawzura/design_tokens.dtcg.json'};pawzura",
+               "--add-data", f"{ROOT / 'pawzura/tokens.resolver.json'};pawzura",
                "--specpath", str(ROOT / "build"), "--distpath", str(dist_dir),
                "--workpath", str(ROOT / "build/pyinstaller"), str(ROOT / "run.py")]
     import PySide6
@@ -77,7 +79,13 @@ def main(dist_dir: Path | None = None, onefile: bool = False):
     # never renderer working frames, profiles or diagnostics, may be copied.
     demo = output / "artifacts/demo"
     demo.mkdir(exist_ok=True)
-    for name in ("pawzura-demo-en.gif", "pawzura-demo-en.mp4", "pawzura-demo-ko.gif", "pawzura-demo-ko.mp4", "manifest.json", "NOTICE.md"):
+    for name in (
+        "pawzura-demo-en.gif", "pawzura-demo-en.mp4",
+        "pawzura-demo-ko.gif", "pawzura-demo-ko.mp4",
+        "pawzura-ui-demo-en.gif", "pawzura-ui-demo-en.mp4",
+        "pawzura-ui-demo-ko.gif", "pawzura-ui-demo-ko.mp4",
+        "manifest.json", "NOTICE.md",
+    ):
         shutil.copy2(ROOT / "artifacts/demo" / name, demo / name)
     bundled = output / "licenses/installed"
     bundled.mkdir(parents=True, exist_ok=True)

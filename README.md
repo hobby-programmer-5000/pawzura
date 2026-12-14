@@ -6,8 +6,10 @@ A small SD desktop companion that walks across monitors above the Windows taskba
 
 Windows 10 (1809+) / Windows 11 · x64 · Python 3.12–3.15 · MIT · [![Antigravity](https://img.shields.io/badge/AI_Rigging-Antigravity-4285F4?logo=google&logoColor=white)](doc/en/CONTRIBUTORS.md) [![Codex](https://img.shields.io/badge/AI_Assistant-Codex-412991?logo=openai&logoColor=white)](doc/en/CONTRIBUTORS.md)
 
+[![Pawzura 0.10 UI tour: sidebar layout, Light/Dark themes and Artwork studio](artifacts/demo/pawzura-ui-demo-en.gif)](artifacts/demo/pawzura-ui-demo-en.mp4)
+*0.10 UI & Studio tour ([Watch MP4](artifacts/demo/pawzura-ui-demo-en.mp4)) · [How demos are made](doc/en/DEMO.md).*
 [![Pawzura demo: close distractions while allowed work stays open](artifacts/demo/pawzura-demo-en.gif)](artifacts/demo/pawzura-demo-en.mp4)
-*Close distracting app windows and tabs while keeping your allowed work open. [Watch MP4](artifacts/demo/pawzura-demo-en.mp4) · [How this demo was made](doc/en/DEMO.md).*
+*Focus guardian: close unlisted app windows and tabs while allowed work stays open ([Watch MP4](artifacts/demo/pawzura-demo-en.mp4)).*
 
 > [!WARNING]
 > **Start with preview mode ON.** We do not recommend disabling it until your application allowlist and the site allowlists for every browser you control are complete and tested. Turning preview off can close unlisted windows/tabs and lose unsaved work. **Proceed at your own risk. The authors and maintainers disclaim liability for any resulting loss, damage or other consequences, to the extent permitted by law.**
@@ -18,9 +20,7 @@ Windows 10 (1809+) / Windows 11 · x64 · Python 3.12–3.15 · MIT · [![Antigr
 2. Double-click the standalone EXE, or extract the **entire ZIP** and run `Pawzura/Pawzura.exe`. [Formats and single-instance behavior](doc/en/SINGLE-EXE.md).
 3. Try **General → Preview bite animation**. The guardian is **off** and preview is **on** until you choose otherwise.
 
-The app starts in English. Switch with **General → Language → 한국어 → Save settings**. Source users can double-click **run.bat** instead of building.
-
-**Before you start:** unsigned builds may trigger **Windows SmartScreen**. Verify the official download and checksum before choosing **More info → Run anyway**, if offered. [Launch help](doc/en/GETTING_STARTED.md).
+The app starts in English (switch via **General → Language → 한국어 → Save settings**; source users can double-click **run.bat**). Unsigned builds may trigger **Windows SmartScreen**—verify the official download and checksum before choosing **More info → Run anyway** ([Launch help](doc/en/GETTING_STARTED.md)).
 
 **AI design needs Ollama running and enough free RAM/VRAM.** For Qwen traits: Character → **Copy command** → PowerShell → wait for `success` → Generate. For new GPU artwork: **Create original artwork…** → review the model license → **Prepare runtime and selected models**. [Artwork setup](doc/en/CREATIVE-ART.md) · [Qwen commands](doc/en/ADVANCED-MODELS.md). Default/random characters need no model.
 
@@ -36,7 +36,7 @@ For websites, choose your browser and click **Install/connect extension…**. On
 **Generating artwork or preparing its runtime does not create 3D motion.** Optional experimental 3D requires an NVIDIA CUDA GPU with at least **8 GB VRAM**.
 
 1. Open **Settings → Character → Create original artwork…** and check the license acknowledgement. An existing drawing loads automatically; you do not need to draw it again.
-2. **Scroll inside that window, below the picture and “Edit hand/foot motion…”**. Click **Prepare 3D motion · 8 GB · pose-assisted**. This is separate from **1. Prepare runtime and selected models** near the top.
+2. Open the **2. 2D / 3D motion** tab and click **Prepare 3D motion · 8 GB · pose-assisted** (separate from **1. Prepare runtime and selected models**).
 3. Wait for completion, then click **Use this character → Save settings** in the main window. Preparation alone does not change the desktop character. [Full 3D guide and troubleshooting](doc/en/3D-MOTION.md).
 
 | I want to… | Read this |
@@ -52,4 +52,4 @@ For websites, choose your browser and click **Install/connect extension…**. On
 | --- | --- | --- |
 | [hobby-programmer-5000](https://github.com/hobby-programmer-5000) | [Antigravity (DeepMind)](doc/en/CONTRIBUTORS.md) | [ChatGPT (Codex)](https://github.com/apps/chatgpt-codex-connector) |
 
-App code: [MIT](LICENSE) · [Artwork policy](doc/en/ASSET-LICENSING.md). [Roles](doc/en/CONTRIBUTORS.md) · [0.9.2 changes](doc/en/RELEASE-v0.9.2.md) · [All guides](doc/README.md).
+App code: [MIT](LICENSE) · [Artwork policy](doc/en/ASSET-LICENSING.md). [Roles](doc/en/CONTRIBUTORS.md) · [0.10.0 changes](doc/en/RELEASE-v0.10.0.md) · [All guides](doc/README.md).

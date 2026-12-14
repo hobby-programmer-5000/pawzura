@@ -2,7 +2,7 @@
 
 # README interaction demo
 
-[English MP4](../../artifacts/demo/pawzura-demo-en.mp4) · [Korean MP4](../../artifacts/demo/pawzura-demo-ko.mp4). Each silent clip lasts 16 seconds; the README uses a looping GIF preview.
+[Interaction EN MP4](../../artifacts/demo/pawzura-demo-en.mp4) · [Interaction KO MP4](../../artifacts/demo/pawzura-demo-ko.mp4) · [0.10 UI Tour EN MP4](../../artifacts/demo/pawzura-ui-demo-en.mp4) · [0.10 UI Tour KO MP4](../../artifacts/demo/pawzura-ui-demo-ko.mp4). Each silent clip lasts 16 seconds; the README uses looping GIF previews.
 
 The windows, taskbar, sites and browser tabs are original, fictional scene elements. The character uses Pawzura's existing `Pet.bite`, `Pet.tick`, `draw_character`, crack effect and separate tab marker. At the bite callback, only an in-memory scene flag changes. The fictional app disappears first; then one fictional tab disappears while the allowed tab and its browser remain. This illustrates the interaction; it is not a recording of native window closure or browser-extension integration.
 
@@ -18,9 +18,14 @@ Choose **new** frame and output paths; the renderer and the commands below refus
 .\.venv-standard\Scripts\python.exe scripts/render_demo.py --language en --output .cache/demo-en
 ffmpeg -nostdin -n -framerate 24 -i .cache/demo-en/frame-%04d.png -an -c:v libx264 -crf 19 -pix_fmt yuv420p -movflags +faststart demo-en.mp4
 ffmpeg -nostdin -n -framerate 24 -i .cache/demo-en/frame-%04d.png -filter_complex "fps=12,scale=896:560:flags=lanczos,split[a][b];[a]palettegen=stats_mode=diff:max_colors=128[p];[b][p]paletteuse=dither=bayer:bayer_scale=4" -loop 0 demo-en.gif
+
+# 0.10 UI tour (sandboxed offscreen SettingsDialog + ArtworkDialog with disposable temp settings)
+.\.venv-standard\Scripts\python.exe scripts/render_ui_demo.py --language en --output .cache/ui-demo-en
+ffmpeg -nostdin -n -framerate 24 -i .cache/ui-demo-en/frame-%04d.png -an -c:v libx264 -crf 19 -pix_fmt yuv420p -movflags +faststart ui-demo-en.mp4
+ffmpeg -nostdin -n -framerate 24 -i .cache/ui-demo-en/frame-%04d.png -filter_complex "fps=12,scale=896:560:flags=lanczos,split[a][b];[a]palettegen=stats_mode=diff:max_colors=128[p];[b][p]paletteuse=dither=bayer:bayer_scale=4" -loop 0 ui-demo-en.gif
 ```
 
-`render.json` records 384 frames at 1120×700, two mock close callbacks and the surviving allowed tab. The MP4 is 24 fps; the GIF is 896×560 at approximately 12 fps. The committed [manifest](../../artifacts/demo/manifest.json) records exact output hashes, component versions and sources. The [media notice](../../artifacts/demo/NOTICE.md) records rights and attribution. Only the six explicitly listed public demo files are copied into future app builds; working frames and diagnostics remain ignored.
+`render.json` records 384 frames at 1120×700, two mock close callbacks and the surviving allowed tab (and offscreen UI tour metadata for `render_ui_demo.py`). The MP4 is 24 fps; the GIF is 896×560 at approximately 12 fps. The committed [manifest](../../artifacts/demo/manifest.json) records exact output hashes, component versions and sources. The [media notice](../../artifacts/demo/NOTICE.md) records rights and attribution. Only the ten explicitly listed public demo files are copied into future app builds; working frames and diagnostics remain ignored.
 
 ## Rights and verification
 

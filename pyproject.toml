@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pawzura"
-version = "0.9.2"
+version = "0.10.0"
 description = "An original SD desktop companion with an opt-in focus guardian for Windows"
 requires-python = ">=3.12"
 license = "MIT"
@@ -22,4 +22,5 @@ pawzura = "pawzura.app:main"
 include = ["pawzura*", "art_runtime"]
 
 [tool.setuptools.package-data]
+pawzura = ["design_tokens.dtcg.json", "tokens.resolver.json"]
 art_runtime = ["*.json", "*.txt", "*.ps1"]

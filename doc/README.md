@@ -64,6 +64,7 @@ English is the default. Every project-authored guide has a Korean counterpart.
 - [0.5.0 pin and drag controls](en/RELEASE-v0.5.0.md)
 - [0.5.1 local browser addresses](en/RELEASE-v0.5.1.md)
 - [Standalone EXE and one active companion](en/SINGLE-EXE.md)
+- [0.10.0](en/RELEASE-v0.10.0.md)
 - [0.9.2](en/RELEASE-v0.9.2.md)
 - [0.9.1](en/RELEASE-v0.9.1.md)
 - [0.9.0](en/RELEASE-v0.9.0.md)

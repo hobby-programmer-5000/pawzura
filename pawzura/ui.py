@@ -5,13 +5,13 @@ import json
 import re
 from pathlib import Path
 import sys
-from PySide6.QtCore import QThread, Signal, Qt, QTimer
-from PySide6.QtGui import QColor, QDesktopServices, QPalette
-from PySide6.QtCore import QUrl
+from PySide6.QtCore import QThread, Signal, Qt, QTimer, QUrl
+from PySide6.QtGui import QColor, QDesktopServices, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QApplication, QCheckBox, QComboBox, QDialog, QFileDialog, QFormLayout,
-    QHBoxLayout, QLabel, QLineEdit, QListWidget, QMessageBox, QPushButton,
-    QPlainTextEdit, QTabWidget, QVBoxLayout, QWidget, QInputDialog, QGridLayout, QScrollArea, QFrame, QColorDialog, QLayout, QGroupBox,
+    QHBoxLayout, QLabel, QLineEdit, QListWidget, QMenu, QMessageBox, QPushButton,
+    QPlainTextEdit, QTabWidget, QVBoxLayout, QWidget, QInputDialog, QGridLayout,
+    QScrollArea, QFrame, QColorDialog, QLayout, QGroupBox, QSizePolicy,
 )
 from . import __version__, windows
 from .characters import COLORS, DETAIL_MODEL, FEATURES, GPU_MODELS, MAX_PROMPT, MODEL, custom_options, generate_character, models_for_vram, random_character
@@ -19,6 +19,17 @@ from .config import BROWSERS, default_character, profile_lists, safe_character
 from .pet import CharacterPreview
 from .browser_setup import BrowserSetupDialog
 from .policy import BROWSER_SETTINGS_PAGES, SiteRuleError, address_rules, normalize_app, site_rule
+from .theme import (
+    apply_theme,
+    build_stylesheet,
+    make_card,
+    make_collapsible,
+    make_color_swatch,
+    make_divider,
+    make_helper_label,
+    make_section_title,
+    set_status_kind,
+)
 
 TEXT = {
     "ko": {
@@ -108,6 +119,19 @@ TEXT = {
         "pair_question": "{browser} 확장을 연결할까요?\n\n설치·연결 도우미 또는 확장에서 연결을 시작했다면 예를 선택하세요.\n{origin}\n\n허용 사이트와 감시 설정은 바뀌지 않습니다.",
         "quit_wait": "캐릭터 생성이 끝난 뒤 종료하세요.", "bridge_error": "브라우저 연결을 시작할 수 없습니다: ",
         "bad_exe": "실행 파일 이름은 .exe로 끝나야 합니다.", "exe_filter": "Windows 실행 파일 (*.exe)",
+        "sec_guardian": "집중 지킴이", "sec_appearance": "언어 및 화면", "sec_movement": "캐릭터 이동 및 위치",
+        "sec_apps_allowlist": "허용 프로그램 목록", "sec_startup": "감지된 시작프로그램",
+        "sec_browser_control": "사이트 제어 및 확장 연결", "sec_browser_sites": "허용 사이트 목록",
+        "sec_char_studio": "캐릭터 스튜디오", "sec_char_ai": "로컬 Qwen으로 외형 생성",
+        "sec_char_traits": "색상·외형 직접 선택", "sec_adv_art": "GPU 창작 그림 스튜디오",
+        "sec_adv_vram": "큰 도형 해석 모델", "sec_about_credits": "프로젝트 및 기여",
+        "sec_about_licenses": "모델 및 오픈소스 라이선스",
+        "pill_off": "감시 OFF", "pill_preview": "미리보기 ON · 안전", "pill_live": "집중 지킴이 ON",
+        "apps_count": "{count}개 허용", "sites_count": "{count}개 규칙", "quick_actions": "빠른 동작",
+        "details_general": "동작·제어 상세 안내", "details_rules": "주소 입력 규칙 안내",
+        "details_model": "모델 선택 및 Ollama 명령", "details_advanced": "지원 모델 목록 및 주의사항",
+        "apps_short": "한 줄에 .exe 파일명 하나씩 입력 (Windows·시스템 창은 항상 보호)",
+        "tab_traits": "직접 꾸미기", "tab_ai": "AI 설명 생성 (Qwen)",
     },
     "en": {
         "subtitle": "A little companion for a more focused desktop",
@@ -196,50 +220,27 @@ TEXT = {
         "pair_question": "Connect this {browser} extension?\n\nChoose Yes if you started connection in the setup helper or the extension.\n{origin}\n\nAllowlist and guardian settings will stay as configured.",
         "quit_wait": "Wait for character generation to finish before quitting.", "bridge_error": "Browser connection unavailable: ",
         "bad_exe": "Executable names must end with .exe.", "exe_filter": "Windows application (*.exe)",
+        "sec_guardian": "Focus guardian", "sec_appearance": "Language & display", "sec_movement": "Companion movement & window layer",
+        "sec_apps_allowlist": "Allowed applications", "sec_startup": "Detected startup applications",
+        "sec_browser_control": "Website control & extension", "sec_browser_sites": "Allowed websites",
+        "sec_char_studio": "Character studio", "sec_char_ai": "Describe with local Qwen",
+        "sec_char_traits": "Direct colors & traits", "sec_adv_art": "GPU artwork studio",
+        "sec_adv_vram": "Larger trait interpreters", "sec_about_credits": "Project & credits",
+        "sec_about_licenses": "Models & open-source notices",
+        "pill_off": "Guardian OFF", "pill_preview": "Preview ON · Safe", "pill_live": "Guardian LIVE",
+        "apps_count": "{count} allowed", "sites_count": "{count} rules", "quick_actions": "Quick actions",
+        "details_general": "Behavior & control details", "details_rules": "Address rule guide",
+        "details_model": "Model selector & Ollama command", "details_advanced": "Supported tiers & notes",
+        "apps_short": "One .exe filename per line (Windows & system windows are always protected)",
+        "tab_traits": "Direct traits", "tab_ai": "AI description (Qwen)",
     },
 }
 
-STYLE = """
-QWidget { background: #171b2a; color: #e9e8f2; font-family: 'Segoe UI', 'Malgun Gothic'; font-size: 13px; }
-QDialog { background: #171b2a; }
-QLabel#brand { font-size: 30px; font-weight: 700; color: #d2c1ff; }
-QLabel#subtitle { color: #a9afc5; font-size: 14px; }
-QLabel#status { color: #a8dace; padding: 10px; background: #202d35; border-radius: 8px; }
-QTabWidget::pane { border: 1px solid #353b53; border-radius: 12px; background: #1d2234; }
-QTabBar::tab { padding: 12px 19px; color: #a9afc5; margin: 0 2px 7px 0; border-radius: 8px; }
-QTabBar::tab:selected { background: #363047; color: #e1cfff; }
-QTabWidget QWidget { background-color: transparent; }
-QPushButton { background: #2c334b; border: 1px solid #414962; border-radius: 8px; padding: 9px 15px; }
-QPushButton:hover { background: #3d4563; border-color: #b6a0eb; }
-QPushButton:disabled { color: #6d738d; }
-QPushButton#primary { background: #c5b0f4; color: #211b32; border: 0; font-weight: 600; }
-QPushButton#primary:hover { background: #dac9ff; }
-QPlainTextEdit, QLineEdit, QListWidget { background: #131725; border: 1px solid #3c435b; border-radius: 8px; padding: 8px; selection-background-color: #625182; selection-color: #fff; }
-QComboBox { background: #242b40; border: 1px solid #414962; border-radius: 7px; padding: 7px; min-width: 125px; }
-QComboBox QAbstractItemView { background: #242b40; selection-background-color: #625182; selection-color: #fff; }
-QCheckBox { spacing: 10px; padding: 6px 0; }
-QCheckBox::indicator { width: 18px; height: 18px; border: 1px solid #66708b; border-radius: 5px; background: #151929; }
-QCheckBox::indicator:checked { background: #bba2ed; border-color: #d8c6ff; }
-QToolTip { background: #303650; color: #fff; border: 0; }
-QLabel#setupTitle { font-size: 21px; font-weight: 600; color: #d2c1ff; }
-"""
-
-LIGHT_COLORS = {
-    "#171b2a": "#fafafe", "#e9e8f2": "#242238", "#d2c1ff": "#634095",
-    "#a9afc5": "#55566d", "#a8dace": "#20594d", "#202d35": "#e4f3ed",
-    "#353b53": "#d2d5e2", "#1d2234": "#ffffff", "#363047": "#e9ddfa",
-    "#e1cfff": "#503477", "#2c334b": "#efedf6", "#414962": "#b9b9cf",
-    "#3d4563": "#e2d7f2", "#b6a0eb": "#8060b0", "#6d738d": "#747386",
-    "#c5b0f4": "#714a9d", "#211b32": "#ffffff", "#dac9ff": "#5f3d88",
-    "#131725": "#ffffff", "#3c435b": "#bfc1d0", "#625182": "#d8c5ef",
-    "#242b40": "#ffffff", "#66708b": "#8c8da3", "#151929": "#ffffff",
-    "#bba2ed": "#7953a7", "#d8c6ff": "#634095", "#303650": "#f0eaf8",
-    "#fff": "#242238",
-}
+STYLE = build_stylesheet("dark")
 
 
 def theme_style(theme):
-    return re.sub(r"#[0-9a-fA-F]{3,6}\b", lambda match: LIGHT_COLORS.get(match[0], match[0]), STYLE) if theme == "light" else STYLE
+    return build_stylesheet("light" if theme == "light" else "dark")
 
 
 CHARACTER_LABELS = {
@@ -294,37 +295,44 @@ class ModelSetupDialog(QDialog):
         self.setWindowTitle(self.t["model_setup"])
         self.resize(780, 640)
         self.setMinimumSize(650, 520)
+        theme_name = parent.theme.currentData() if parent is not None and hasattr(parent, "theme") else "dark"
+        apply_theme(self, theme_name)
         outer = QVBoxLayout(self)
+        outer.setContentsMargins(20, 16, 20, 16)
+        outer.setSpacing(10)
         title = QLabel(self.t["model_setup"])
         title.setObjectName("setupTitle")
         outer.addWidget(title)
         selected = QLabel(self.t["model_selected"].format(model=selected_model))
+        selected.setObjectName("pill")
         selected.setWordWrap(True)
         selected.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-        outer.addWidget(selected)
+        outer.addWidget(selected, alignment=Qt.AlignmentFlag.AlignLeft)
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         body = QWidget()
         layout = QVBoxLayout(body)
+        layout.setContentsMargins(6, 6, 10, 6)
+        layout.setSpacing(10)
         layout.setSizeConstraint(QLayout.SizeConstraint.SetMinAndMaxSize)
-        steps = QLabel(self.t["model_setup_steps"])
-        steps.setWordWrap(True)
+        steps = make_helper_label(self.t["model_setup_steps"])
         layout.addWidget(steps)
         self.command_fields = {}
         self.copy_buttons = {}
         for tier, model, size in model_setup_rows():
-            heading = QLabel(f"{tier} · {model[6:]} · {size}")
-            heading.setWordWrap(True)
+            heading = make_section_title(f"{tier} · {model[6:]} · {size}")
             layout.addWidget(heading)
             row = QHBoxLayout()
+            row.setSpacing(8)
             command = QLineEdit("ollama pull " + model)
+            command.setObjectName("monoField")
             command.setReadOnly(True)
             self.command_fields[model] = command
             row.addWidget(command, 1)
-            copy = QPushButton(self.t["copy_model_command"])
-            copy.clicked.connect(lambda _, model=model: self.copy_command(model))
-            self.copy_buttons[model] = copy
-            row.addWidget(copy)
+            copy_btn = QPushButton(self.t["copy_model_command"])
+            copy_btn.clicked.connect(lambda _, model=model: self.copy_command(model))
+            self.copy_buttons[model] = copy_btn
+            row.addWidget(copy_btn)
             layout.addLayout(row)
         limits = QLabel(self.t["model_setup_limits"])
         limits.setObjectName("modelSetupLimits")
@@ -332,9 +340,13 @@ class ModelSetupDialog(QDialog):
         layout.addWidget(limits)
         scroll.setWidget(body)
         outer.addWidget(scroll, 1)
+        footer = QHBoxLayout()
+        footer.addStretch()
         close = QPushButton(self.t["model_guide_close"])
+        close.setObjectName("primary")
         close.clicked.connect(self.accept)
-        outer.addWidget(close)
+        footer.addWidget(close)
+        outer.addLayout(footer)
 
     def copy_command(self, model):
         QApplication.clipboard().setText(self.command_fields[model].text())
@@ -358,38 +370,70 @@ class SettingsDialog(QDialog):
         self.position_provider = position_provider
         self.setup_dialog = None
         self.setWindowTitle("Pawzura")
-        self.resize(920, 720)
-        self.setMinimumSize(820, 640)
-        self.preview_theme(self.config.get("theme", "dark"))
-        outer = QVBoxLayout(self)
-        outer.setContentsMargins(28, 22, 28, 22)
-        outer.setSpacing(13)
-        brand = QLabel("Pawzura / 파우주라" if self.config["language"] == "ko" else "Pawzura")
+        self.resize(960, 680)
+        self.setMinimumSize(820, 600)
+        root = QHBoxLayout(self)
+        root.setContentsMargins(0, 0, 0, 0)
+        root.setSpacing(0)
+
+        # Left Navigation Sidebar (Windows 11 / Raycast / Obsidian pattern)
+        sidebar = QFrame()
+        sidebar.setObjectName("sidebar")
+        sidebar.setFixedWidth(202)
+        side_layout = QVBoxLayout(sidebar)
+        side_layout.setContentsMargins(14, 18, 14, 14)
+        side_layout.setSpacing(6)
+        brand = QLabel("Pawzura")
         brand.setObjectName("brand")
-        outer.addWidget(brand)
-        subtitle = QLabel(self.t["subtitle"])
-        subtitle.setObjectName("subtitle")
-        outer.addWidget(subtitle)
-        self.build_profiles(outer)
+        side_layout.addWidget(brand)
+        self.guard_pill = QLabel()
+        self.guard_pill.setObjectName("pill")
+        side_layout.addWidget(self.guard_pill, 0, Qt.AlignmentFlag.AlignLeft)
+        side_layout.addSpacing(8)
+        self.nav_buttons = []
+        self.nav_layout = QVBoxLayout()
+        self.nav_layout.setSpacing(3)
+        side_layout.addLayout(self.nav_layout)
+        side_layout.addStretch()
+        side_layout.addWidget(make_divider())
+        side_layout.addSpacing(4)
+        self.build_profiles(side_layout)
+        ver = QLabel(f"v{__version__}")
+        ver.setObjectName("helper")
+        side_layout.addWidget(ver)
+        root.addWidget(sidebar)
+
+        # Right Focused Content Column
+        right = QWidget()
+        right_layout = QVBoxLayout(right)
+        right_layout.setContentsMargins(20, 14, 20, 14)
+        right_layout.setSpacing(10)
         self.tabs = QTabWidget()
-        outer.addWidget(self.tabs, 1)
+        self.tabs.setObjectName("contentTabs")
+        self.tabs.tabBar().hide()
+        self.tabs.currentChanged.connect(self.sync_nav)
+        right_layout.addWidget(self.tabs, 1)
         self.build_general()
         self.build_apps()
         self.build_browsers()
         self.build_character()
         self.build_advanced()
         self.build_about()
+        self.sync_nav(0)
         self.walk_direction.currentIndexChanged.connect(self.preview_walk_direction)
         self.preview_walk_direction()
         self.preview_theme(self.config.get("theme", "dark"))
+        self.refresh_guard_pill()
+
+        # Compact bottom bar: subtle status + actions
         self.message = QLabel(self.t["status"] if not self.config["guard_enabled"] else self.t["preview"] if self.config["preview_only"] else self.t["guard"])
         self.message.setObjectName("status")
         self.message.setWordWrap(True)
         self.message.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-        outer.addWidget(self.message)
+        set_status_kind(self.message, "neutral" if not self.config["guard_enabled"] else "safe" if self.config["preview_only"] else "warn")
         footer = QHBoxLayout()
-        footer.addWidget(QLabel(f"v{__version__}  ·  Windows companion"))
-        footer.addStretch()
+        footer.setSpacing(8)
+        footer.addWidget(self.message, 1)
         close = QPushButton(self.t["close"])
         close.clicked.connect(self.hide)
         save = QPushButton(self.t["save"])
@@ -397,25 +441,74 @@ class SettingsDialog(QDialog):
         save.clicked.connect(self.save)
         footer.addWidget(close)
         footer.addWidget(save)
-        outer.addLayout(footer)
+        right_layout.addLayout(footer)
+        root.addWidget(right, 1)
+
+        self.save_shortcut = QShortcut(QKeySequence("Ctrl+S"), self)
+        self.save_shortcut.activated.connect(self.save)
         self.connection_timer = QTimer(self)
         self.connection_timer.timeout.connect(self.refresh_connection)
-        self.connection_timer.start(1000)
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        self.refresh_connection()
+        if not self.connection_timer.isActive():
+            self.connection_timer.start(1000)
+
+    def hideEvent(self, event):
+        super().hideEvent(event)
+        if self.connection_timer.isActive():
+            self.connection_timer.stop()
+
+    def sync_nav(self, index):
+        for idx, btn in enumerate(self.nav_buttons):
+            active = "true" if idx == index else "false"
+            if btn.property("activeNav") != active:
+                btn.setProperty("activeNav", active)
+                style = btn.style()
+                if style is not None:
+                    style.unpolish(btn)
+                    style.polish(btn)
+
+    def refresh_guard_pill(self):
+        if not self.guard.isChecked():
+            self.guard_pill.setText(self.t["pill_off"])
+            set_status_kind(self.guard_pill, "neutral")
+        elif self.preview.isChecked():
+            self.guard_pill.setText(self.t["pill_preview"])
+            set_status_kind(self.guard_pill, "safe")
+        else:
+            self.guard_pill.setText(self.t["pill_live"])
+            set_status_kind(self.guard_pill, "warn")
 
     def build_profiles(self, outer):
+        profile_label = QLabel(self.t["profile"])
+        profile_label.setObjectName("helper")
+        profile_label.setToolTip(self.t["profile_help"])
+        outer.addWidget(profile_label)
         row = QHBoxLayout()
-        row.addWidget(QLabel(self.t["profile"]))
+        row.setSpacing(6)
         self.profile_select = QComboBox()
+        self.profile_select.setObjectName("sidebarCombo")
         self.profile_select.addItems(self.config["profiles"])
         self.profile_select.setCurrentText(self.config["active_profile"])
+        self.profile_select.setToolTip(self.t["profile_help"])
+        self.profile_select.setAccessibleDescription(self.t["profile_help"])
         self.profile_select.currentTextChanged.connect(self.switch_profile)
         row.addWidget(self.profile_select, 1)
-        for key, callback in (("profile_new", self.new_profile), ("profile_rename", self.rename_profile), ("profile_delete", self.delete_profile)):
-            button = QPushButton(self.t[key])
-            button.clicked.connect(callback)
-            row.addWidget(button)
+        menu_btn = QPushButton("...")
+        menu_btn.setObjectName("iconBtn")
+        menu_btn.setToolTip(self.t["profile"])
+        menu_btn.setAccessibleName(self.t["profile"])
+        menu = QMenu(menu_btn)
+        menu.addAction(self.t["profile_new"], self.new_profile)
+        menu.addAction(self.t["profile_rename"], self.rename_profile)
+        menu.addSeparator()
+        menu.addAction(self.t["profile_delete"], self.delete_profile)
+        menu_btn.setMenu(menu)
+        self.profile_menu_button = menu_btn
+        row.addWidget(menu_btn)
         outer.addLayout(row)
-        outer.addWidget(self.label(self.t["profile_help"]))
 
     def store_profile(self):
         self.store_browser()
@@ -496,72 +589,111 @@ class SettingsDialog(QDialog):
     def page(self, title):
         page = QWidget()
         layout = QVBoxLayout(page)
-        layout.setContentsMargins(22, 20, 22, 20)
-        layout.setSpacing(13)
+        layout.setContentsMargins(2, 2, 8, 6)
+        layout.setSpacing(12)
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QFrame.Shape.NoFrame)
         scroll.setWidget(page)
-        self.tabs.addTab(scroll, self.t[title])
+        idx = self.tabs.addTab(scroll, self.t[title])
+        nav = QPushButton(self.t[title])
+        nav.setObjectName("navBtn")
+        nav.clicked.connect(lambda _=False, i=idx: self.tabs.setCurrentIndex(i))
+        self.nav_buttons.append(nav)
+        self.nav_layout.addWidget(nav)
         return layout
 
     def label(self, text):
-        label = QLabel(text)
-        label.setWordWrap(True)
-        return label
+        return make_helper_label(text)
 
     def build_general(self):
         layout = self.page("general")
-        layout.addWidget(self.label(self.t["intro"]))
+        page_title = QLabel(self.t["general"])
+        page_title.setObjectName("pageTitle")
+        layout.addWidget(page_title)
+        layout.addWidget(make_helper_label(self.t["subtitle"]))
+
+        # Card 1: Focus Guardian (concise, zero prose walls)
+        guard_card, guard_layout = make_card()
+        guard_head = QHBoxLayout()
+        guard_head.addWidget(make_section_title(self.t["sec_guardian"]))
+        guard_head.addStretch()
+        demo = QPushButton(self.t["demo"])
+        demo.setObjectName("accentOutline")
+        demo.clicked.connect(self.demo_requested.emit)
+        guard_head.addWidget(demo)
+        guard_layout.addLayout(guard_head)
         self.guard = QCheckBox(self.t["guard"])
-        self.application_control = QCheckBox(self.t["application_control"])
+        self.guard.setObjectName("emphasisCheck")
         self.preview = QCheckBox(self.t["preview"])
-        self.visible = QCheckBox(self.t["visible"])
-        self.startup = QCheckBox(self.t["startup"])
+        self.application_control = QCheckBox(self.t["application_control"])
+        self.application_control.setToolTip(self.t["application_control_help"])
         for widget, key in (
             (self.guard, "guard_enabled"),
-            (self.application_control, "application_control_enabled"),
             (self.preview, "preview_only"),
-            (self.visible, "pet_visible"),
-            (self.startup, "start_at_login"),
+            (self.application_control, "application_control_enabled"),
         ):
             widget.setChecked(self.config[key])
-            layout.addWidget(widget)
-        layout.addWidget(self.label(self.t["application_control_help"]))
-        self.pin = QCheckBox(self.t["pin"])
-        self.pin.setChecked(self.config["pet_pinned"])
-        self.pin.setToolTip(self.t["pin_help"])
-        layout.addWidget(self.pin)
-        layout.addWidget(self.label(self.t["pin_help"]))
-        self.walk_behind_windows = QCheckBox(self.t["walk_behind_windows"])
-        self.walk_behind_windows.setChecked(self.config["walk_behind_windows"])
-        self.walk_behind_windows.setToolTip(self.t["walk_behind_windows_help"])
-        layout.addWidget(self.walk_behind_windows)
-        layout.addWidget(self.label(self.t["walk_behind_windows_help"]))
-        form = QFormLayout()
+            guard_layout.addWidget(widget)
+        self.guard.toggled.connect(self.refresh_guard_pill)
+        self.preview.toggled.connect(self.refresh_guard_pill)
+        layout.addWidget(guard_card)
+
+        # Card 2: Language, Theme & Walking Direction (compact 3-column bar, always above fold)
+        display_card, display_layout = make_card()
+        display_layout.addWidget(make_section_title(self.t["sec_appearance"]))
+        combo_grid = QGridLayout()
+        combo_grid.setSpacing(10)
         self.language = QComboBox()
         self.language.addItem("English", "en")
         self.language.addItem("한국어", "ko")
         self.language.setCurrentIndex(self.language.findData(self.config["language"]))
-        form.addRow(self.t["language"], self.language)
         self.theme = QComboBox()
         self.theme.addItem(self.t["theme_dark"], "dark")
         self.theme.addItem(self.t["theme_light"], "light")
         self.theme.setCurrentIndex(max(0, self.theme.findData(self.config.get("theme", "dark"))))
+        self.theme.setToolTip(self.t["theme_help"])
         self.theme.currentIndexChanged.connect(lambda: self.preview_theme(self.theme.currentData()))
-        form.addRow(self.t["theme"], self.theme)
         self.walk_direction = QComboBox()
         self.walk_direction.addItem(self.t["walk_right"], "right")
         self.walk_direction.addItem(self.t["walk_left"], "left")
         self.walk_direction.setCurrentIndex(self.walk_direction.findData(self.config["walk_direction"]))
         self.walk_direction.setToolTip(self.t["walk_help"])
-        form.addRow(self.t["walk_direction"], self.walk_direction)
-        layout.addLayout(form)
-        self.theme.setToolTip(self.t["theme_help"])
-        layout.addWidget(self.label(self.t["walk_help"]))
-        demo = QPushButton(self.t["demo"])
-        demo.clicked.connect(self.demo_requested.emit)
-        layout.addWidget(demo, alignment=Qt.AlignmentFlag.AlignLeft)
+        for col, (lbl_key, combo) in enumerate((("language", self.language), ("theme", self.theme), ("walk_direction", self.walk_direction))):
+            lbl = QLabel(self.t[lbl_key])
+            lbl.setObjectName("helper")
+            combo_grid.addWidget(lbl, 0, col)
+            combo_grid.addWidget(combo, 1, col)
+        display_layout.addLayout(combo_grid)
+        layout.addWidget(display_card)
+
+        # Card 3: Companion Behavior (clean 2x2 toggle grid)
+        move_card, move_layout = make_card()
+        move_layout.addWidget(make_section_title(self.t["sec_movement"]))
+        checks_grid = QGridLayout()
+        checks_grid.setSpacing(8)
+        self.visible = QCheckBox(self.t["visible"])
+        self.visible.setChecked(self.config["pet_visible"])
+        self.walk_behind_windows = QCheckBox(self.t["walk_behind_windows"])
+        self.walk_behind_windows.setChecked(self.config["walk_behind_windows"])
+        self.walk_behind_windows.setToolTip(self.t["walk_behind_windows_help"])
+        self.pin = QCheckBox(self.t["pin"])
+        self.pin.setChecked(self.config["pet_pinned"])
+        self.pin.setToolTip(self.t["pin_help"])
+        self.startup = QCheckBox(self.t["startup"])
+        self.startup.setChecked(self.config["start_at_login"])
+        checks_grid.addWidget(self.visible, 0, 0)
+        checks_grid.addWidget(self.startup, 0, 1)
+        checks_grid.addWidget(self.walk_behind_windows, 1, 0)
+        checks_grid.addWidget(self.pin, 1, 1)
+        move_layout.addLayout(checks_grid)
+        layout.addWidget(move_card)
+
+        # Progressive Disclosure: full explanatory notes tucked cleanly away
+        details, details_layout = make_collapsible(self.t["details_general"], expanded=False)
+        for key in ("intro", "application_control_help", "walk_behind_windows_help", "pin_help", "walk_help", "theme_help"):
+            details_layout.addWidget(make_helper_label("• " + self.t[key]))
+        layout.addWidget(details)
         layout.addStretch()
 
     def preview_walk_direction(self):
@@ -569,44 +701,53 @@ class SettingsDialog(QDialog):
         self.character_preview.update()
 
     def preview_theme(self, theme):
-        light = theme == "light"
-        palette = QPalette()
-        for role, color in (
-            (QPalette.ColorRole.Window, "#fafafe" if light else "#171b2a"),
-            (QPalette.ColorRole.Base, "#ffffff" if light else "#131725"),
-            (QPalette.ColorRole.Button, "#efedf6" if light else "#2c334b"),
-            (QPalette.ColorRole.Text, "#242238" if light else "#e9e8f2"),
-            (QPalette.ColorRole.WindowText, "#242238" if light else "#e9e8f2"),
-            (QPalette.ColorRole.ButtonText, "#242238" if light else "#e9e8f2"),
-            (QPalette.ColorRole.PlaceholderText, "#68667e" if light else "#a9afc5"),
-            (QPalette.ColorRole.Highlight, "#714a9d" if light else "#625182"),
-            (QPalette.ColorRole.HighlightedText, "#ffffff"),
-        ):
-            palette.setColor(role, QColor(color))
-        self.setPalette(palette)
-        self.setStyleSheet(theme_style(theme))
+        apply_theme(self, theme)
         if hasattr(self, "character_preview"):
             self.character_preview.theme = theme
             self.character_preview.update()
+        if hasattr(self, "color_swatches"):
+            for key in self.color_swatches:
+                self.update_color_swatch(key)
+
+    def refresh_apps_count(self):
+        if hasattr(self, "apps_count_pill"):
+            count = sum(1 for line in self.apps.toPlainText().splitlines() if line.strip())
+            self.apps_count_pill.setText(self.t["apps_count"].format(count=count))
 
     def build_apps(self):
         layout = self.page("apps")
-        layout.addWidget(self.label(self.t["apps_help"]))
-        self.apps = QPlainTextEdit("\n".join(self.config["allowed_apps"]))
-        layout.addWidget(self.apps, 1)
-        buttons = QHBoxLayout()
+        head = QHBoxLayout()
+        page_title = QLabel(self.t["apps"])
+        page_title.setObjectName("pageTitle")
+        head.addWidget(page_title)
+        self.apps_count_pill = QLabel()
+        self.apps_count_pill.setObjectName("pill")
+        head.addWidget(self.apps_count_pill)
+        head.addStretch()
         browse = QPushButton(self.t["browse"])
+        browse.setObjectName("accentOutline")
         browse.clicked.connect(self.browse_app)
         running = QPushButton(self.t["running"])
         running.clicked.connect(self.add_running)
+        head.addWidget(browse)
+        head.addWidget(running)
+        layout.addLayout(head)
+        layout.addWidget(make_helper_label(self.t["apps_short"]))
+
+        self.apps = QPlainTextEdit("\n".join(self.config["allowed_apps"]))
+        self.apps.setObjectName("monoField")
+        self.apps.setMinimumHeight(240)
+        self.apps.textChanged.connect(self.refresh_apps_count)
+        layout.addWidget(self.apps, 1)
+
+        startup_box, startup_layout = make_collapsible(self.t["sec_startup"], expanded=False)
         scan = QPushButton(self.t["startup_scan"])
         scan.clicked.connect(self.rescan_startup)
-        for button in (browse, running, scan):
-            buttons.addWidget(button)
-        layout.addLayout(buttons)
-        self.startup_label = self.label(self.t["startup_list"] + ": " + ", ".join(self.config["startup_apps"]))
-        self.startup_label.setMaximumHeight(65)
-        layout.addWidget(self.startup_label)
+        startup_layout.addWidget(scan, alignment=Qt.AlignmentFlag.AlignLeft)
+        self.startup_label = make_helper_label(self.t["startup_list"] + ": " + ", ".join(self.config["startup_apps"]))
+        startup_layout.addWidget(self.startup_label)
+        layout.addWidget(startup_box)
+        self.refresh_apps_count()
 
     def browse_app(self):
         filename, _ = QFileDialog.getOpenFileName(self, self.t["browse"], "", self.t["exe_filter"])
@@ -623,77 +764,124 @@ class SettingsDialog(QDialog):
         self.config["startup_apps"] = windows.startup_apps()
         self.startup_label.setText(self.t["startup_list"] + ": " + ", ".join(self.config["startup_apps"]))
 
+    def refresh_sites_count(self):
+        if hasattr(self, "sites_count_pill"):
+            count = sum(1 for line in self.sites.toPlainText().splitlines() if line.strip())
+            self.sites_count_pill.setText(self.t["sites_count"].format(count=count))
+
     def build_browsers(self):
         layout = self.page("web")
+        page_head = QHBoxLayout()
+        page_title = QLabel(self.t["web"])
+        page_title.setObjectName("pageTitle")
+        page_head.addWidget(page_title)
+        page_head.addStretch()
+        self.connection_status = QLabel(self.t["not_connected"])
+        self.connection_status.setObjectName("pill")
+        set_status_kind(self.connection_status, "neutral")
+        page_head.addWidget(self.connection_status)
+        layout.addLayout(page_head)
+
+        # Compact Master Control Card (zero prose walls)
+        control_card, control_layout = make_card()
         self.website_control = QCheckBox(self.t["website_control"].replace("ON/OFF", "ON" if self.config["browser_control_enabled"] else "OFF"))
+        self.website_control.setObjectName("emphasisCheck")
+        self.website_control.setToolTip(self.t["website_help"])
         self.website_control.setChecked(self.config["browser_control_enabled"])
         self.website_control.toggled.connect(self.toggle_website_control)
-        layout.addWidget(self.website_control)
-        layout.addWidget(self.label(self.t["website_help"]))
+        control_layout.addWidget(self.website_control)
         row = QHBoxLayout()
+        row.setSpacing(8)
         self.browser_select = QComboBox()
         self.browser_select.addItems(BROWSERS)
-        self.browser_select.setMaximumWidth(150)
+        self.browser_select.setMaximumWidth(140)
         row.addWidget(self.browser_select)
         self.setup_button = QPushButton(self.t["setup"])
         self.setup_button.setObjectName("primary")
         self.setup_button.clicked.connect(self.open_setup)
         row.addWidget(self.setup_button)
-        self.connection_status = self.label(self.t["not_connected"])
-        row.addWidget(self.connection_status, 1)
-        layout.addLayout(row)
         self.browser_on = QCheckBox(self.t["browser_on"])
-        self.settings_pages_group = QGroupBox(self.t["settings_pages_title"])
-        self.settings_pages_group.setToolTip(self.t["settings_pages_help"])
-        settings_pages_layout = QVBoxLayout(self.settings_pages_group)
-        self.allow_settings_pages = QCheckBox(self.t["allow_settings_pages"])
-        self.allow_settings_pages.setToolTip(self.t["settings_pages_help"])
-        self.allow_settings_pages.setAccessibleDescription(self.t["settings_pages_help"])
-        settings_pages_layout.addWidget(self.allow_settings_pages)
-        self.settings_pages_addresses = QLineEdit()
-        self.settings_pages_addresses.setReadOnly(True)
-        self.settings_pages_addresses.setAccessibleName(self.t["settings_pages_title"])
-        settings_pages_layout.addWidget(self.settings_pages_addresses)
-        layout.addWidget(self.settings_pages_group)
-        layout.addWidget(self.browser_on)
+        row.addWidget(self.browser_on, 1)
+        control_layout.addLayout(row)
+        layout.addWidget(control_card)
+
+        # Focused Allowed Websites Card
+        sites_card, sites_layout = make_card()
+        sites_head = QHBoxLayout()
+        sites_head.addWidget(make_section_title(self.t["sec_browser_sites"]))
+        sites_head.addStretch()
+        self.sites_count_pill = QLabel()
+        self.sites_count_pill.setObjectName("pill")
+        sites_head.addWidget(self.sites_count_pill)
+        sites_layout.addLayout(sites_head)
         add_row = QHBoxLayout()
+        add_row.setSpacing(8)
         self.site_entry = QLineEdit()
         self.site_entry.setPlaceholderText("https://console.example.com")
         self.site_entry.setAccessibleName(self.t["add_site"])
         self.site_entry.returnPressed.connect(self.add_site)
         add_row.addWidget(self.site_entry, 1)
         add = QPushButton(self.t["add_site"])
+        add.setObjectName("accentOutline")
         add.clicked.connect(self.add_site)
         add_row.addWidget(add)
-        layout.addLayout(add_row)
+        sites_layout.addLayout(add_row)
         self.include_subdomains = QCheckBox(self.t["include_subdomains"])
         self.include_subdomains.setToolTip(self.t["subdomain_help"])
         self.include_subdomains.setAccessibleDescription(self.t["subdomain_help"])
-        layout.addWidget(self.include_subdomains)
-        layout.addWidget(self.label(self.t["rules"]))
+        sites_layout.addWidget(self.include_subdomains)
         self.sites = QPlainTextEdit()
-        self.sites.setMinimumHeight(130)
-        self.sites.setPlaceholderText("https://console.example.com\nexample.com/*\n*.example.com\nexample.org/courses/*\n127.0.0.1")
-        layout.addWidget(self.sites, 1)
-        self.current_browser = BROWSERS[0]
-        self.load_browser()
-        self.browser_select.currentTextChanged.connect(self.switch_browser)
-        layout.addWidget(self.label(self.t["connection_help"]))
-        manual = QCheckBox(self.t["manual_connection"])
-        layout.addWidget(manual)
-        panel = QWidget()
-        connection = QFormLayout(panel)
+        self.sites.setObjectName("monoField")
+        self.sites.setMinimumHeight(140)
+        self.sites.setPlaceholderText("https://console.example.com\nexample.com/*\n*.example.com\n127.0.0.1")
+        self.sites.textChanged.connect(self.refresh_sites_count)
+        sites_layout.addWidget(self.sites, 1)
+        layout.addWidget(sites_card, 1)
+
+        # Collapsed Progressive Disclosures (Internal Settings Pages, Rule Guide, Manual Connection)
+        sp_box, sp_layout = make_collapsible(self.t["settings_pages_title"], expanded=False)
+        self.settings_pages_group = QGroupBox(self.t["settings_pages_title"])
+        self.settings_pages_group.setToolTip(self.t["settings_pages_help"])
+        settings_pages_layout = QVBoxLayout(self.settings_pages_group)
+        settings_pages_layout.setSpacing(6)
+        self.allow_settings_pages = QCheckBox(self.t["allow_settings_pages"])
+        self.allow_settings_pages.setToolTip(self.t["settings_pages_help"])
+        self.allow_settings_pages.setAccessibleDescription(self.t["settings_pages_help"])
+        settings_pages_layout.addWidget(self.allow_settings_pages)
+        self.settings_pages_addresses = QLineEdit()
+        self.settings_pages_addresses.setObjectName("monoField")
+        self.settings_pages_addresses.setReadOnly(True)
+        self.settings_pages_addresses.setAccessibleName(self.t["settings_pages_title"])
+        settings_pages_layout.addWidget(self.settings_pages_addresses)
+        sp_layout.addWidget(self.settings_pages_group)
+        layout.addWidget(sp_box)
+
+        rules_box, rules_layout = make_collapsible(self.t["details_rules"], expanded=False)
+        rules_layout.addWidget(make_helper_label(self.t["website_help"]))
+        rules_layout.addWidget(make_helper_label(self.t["rules"]))
+        rules_layout.addWidget(make_helper_label(self.t["connection_help"]))
+        layout.addWidget(rules_box)
+
+        manual_box, manual_layout = make_collapsible(self.t["manual_connection"], expanded=False)
+        connection = QFormLayout()
+        connection.setSpacing(8)
         self.connection_code = QLineEdit(self.config["bridge_token"])
+        self.connection_code.setObjectName("monoField")
         self.connection_code.setReadOnly(True)
         self.connection_code.setEchoMode(QLineEdit.EchoMode.Password)
         connection.addRow(self.t["connection_code"], self.connection_code)
-        connection.addRow(self.t["port"], QLabel(str(self.config["bridge_port"])))
+        port_label = QLabel(str(self.config["bridge_port"]))
+        port_label.setObjectName("monoHint")
+        connection.addRow(self.t["port"], port_label)
         pair = QPushButton(self.t["pair"])
         pair.clicked.connect(self.copy_pairing)
         connection.addRow(pair)
-        panel.setVisible(False)
-        manual.toggled.connect(panel.setVisible)
-        layout.addWidget(panel)
+        manual_layout.addLayout(connection)
+        layout.addWidget(manual_box)
+
+        self.current_browser = BROWSERS[0]
+        self.load_browser()
+        self.browser_select.currentTextChanged.connect(self.switch_browser)
 
     def toggle_website_control(self, enabled):
         try:
@@ -702,6 +890,7 @@ class SettingsDialog(QDialog):
             self.website_control.setText(self.t["website_control"].replace("ON/OFF", "ON" if enabled else "OFF"))
             self.applied.emit()
             self.message.setText(self.t["website_saved"])
+            set_status_kind(self.message, "safe")
         except (ValueError, OSError) as error:
             self.website_control.blockSignals(True)
             self.website_control.setChecked(self.settings.snapshot()["browser_control_enabled"])
@@ -710,8 +899,14 @@ class SettingsDialog(QDialog):
 
     def refresh_connection(self):
         if self.isVisible():
-            self.website_control.setText(self.t["website_control"].replace("ON/OFF", "ON" if self.website_control.isChecked() else "OFF"))
-            self.connection_status.setText(self.t["connected"] if self.connection_check(self.current_browser) else self.t["not_connected"])
+            desired_web = self.t["website_control"].replace("ON/OFF", "ON" if self.website_control.isChecked() else "OFF")
+            if self.website_control.text() != desired_web:
+                self.website_control.setText(desired_web)
+            connected = bool(self.connection_check(self.current_browser))
+            desired_status = self.t["connected"] if connected else self.t["not_connected"]
+            if self.connection_status.text() != desired_status:
+                self.connection_status.setText(desired_status)
+            set_status_kind(self.connection_status, "safe" if connected else "neutral")
 
     def open_setup(self):
         if self.setup_dialog:
@@ -762,6 +957,7 @@ class SettingsDialog(QDialog):
         self.sites.setPlainText("\n".join(entry["allowed_sites"]))
         self.site_entry.clear()
         self.include_subdomains.setChecked(False)
+        self.refresh_sites_count()
 
     def switch_browser(self, name):
         try:
@@ -785,116 +981,109 @@ class SettingsDialog(QDialog):
         folder = prepare_extension(self.current_browser)
         QDesktopServices.openUrl(QUrl.fromLocalFile(str(folder)))
 
+    def update_color_swatch(self, key):
+        swatch = self.color_swatches.get(key)
+        if swatch is None:
+            return
+        text = self.character_colors[key].text().strip()
+        color = QColor(text) if re.fullmatch(r"#[0-9a-fA-F]{6}", text) else QColor(self.config["character"].get(key, "#888888"))
+        swatch.set_color(color.name(), self.theme.currentData() if hasattr(self, "theme") else "dark")
+
     def build_character(self):
         layout = self.page("character")
-        self.art_button = QPushButton(self.t["creative_art"])
-        self.art_button.clicked.connect(self.open_artwork)
+        from .library_ui import TEXT as LIBRARY_TEXT
+        lt = LIBRARY_TEXT.get(self.config["language"], LIBRARY_TEXT["en"])
+
+        # Compact Top Studio Strip: Live Preview + Essential Actions (zero scroll needed)
+        studio_card, studio_outer = make_card(object_name="previewFrame", margins=(14, 12, 14, 12), spacing=10)
+        studio_row = QHBoxLayout()
+        studio_row.setSpacing(14)
+        self.character_preview = CharacterPreview(self.config["character"])
+        self.character_preview.setFixedSize(148, 156)
+        studio_row.addWidget(self.character_preview, 0, Qt.AlignmentFlag.AlignVCenter)
+
+        actions_col = QVBoxLayout()
+        actions_col.setSpacing(8)
         artwork_row = QHBoxLayout()
+        artwork_row.setSpacing(8)
+        self.art_button = QPushButton(self.t["creative_art"])
+        self.art_button.setObjectName("accentOutline")
+        self.art_button.clicked.connect(self.open_artwork)
         artwork_row.addWidget(self.art_button, 1)
         self.motion_button = QPushButton(self.t["motion"])
         self.motion_button.clicked.connect(self.open_motion)
         artwork_row.addWidget(self.motion_button)
-        layout.addLayout(artwork_row)
-        from .library_ui import TEXT as LIBRARY_TEXT
-        lt = LIBRARY_TEXT.get(self.config["language"], LIBRARY_TEXT["en"])
+        actions_col.addLayout(artwork_row)
+
         library_row = QHBoxLayout()
+        library_row.setSpacing(8)
         self.save_character_button = QPushButton(lt["save"])
         self.save_character_button.clicked.connect(self.save_character_locally)
         self.library_button = QPushButton(lt["open"])
         self.library_button.clicked.connect(self.open_character_library)
-        library_row.addWidget(self.save_character_button)
-        library_row.addWidget(self.library_button)
-        layout.addLayout(library_row)
-        designer = QHBoxLayout()
-        self.character_preview = CharacterPreview(self.config["character"])
-        self.character_preview.setFixedSize(200, 220)
-        designer.addWidget(self.character_preview, 0, Qt.AlignmentFlag.AlignTop)
-        prompt = QVBoxLayout()
-        designer.addLayout(prompt, 1)
-        layout.addLayout(designer)
-        model_row = QHBoxLayout()
-        model_row.addWidget(QLabel(self.t["designer_model"]))
-        self.character_model = QComboBox()
-        self.character_model.addItem(self.t["model_detail"], DETAIL_MODEL)
-        self.character_model.addItem(self.t["model_fast"], MODEL)
-        selected = self.config.get("designer_model", DETAIL_MODEL)
-        for model in models_for_vram(self.config["vram_tier"], self.config["advanced_models"])[2:]:
-            self.character_model.addItem(GPU_MODELS[model][1], model)
-        self.character_model.setCurrentIndex(max(0, self.character_model.findData(selected)))
-        model_row.addWidget(self.character_model, 1)
-        prompt.addLayout(model_row)
-        self.model_command = QLineEdit()
-        self.model_command.setReadOnly(True)
-        command_row = QHBoxLayout()
-        command_row.addWidget(self.model_command, 1)
-        self.copy_model_button = QPushButton(self.t["copy_model_command"])
-        self.copy_model_button.clicked.connect(self.copy_model_command)
-        command_row.addWidget(self.copy_model_button)
-        prompt.addLayout(command_row)
-        self.model_memory = self.label("")
-        prompt.addWidget(self.model_memory)
-        setup = QPushButton(self.t["model_setup"])
-        setup.clicked.connect(self.show_model_setup)
-        prompt.addWidget(setup, alignment=Qt.AlignmentFlag.AlignLeft)
-        self.character_model.currentIndexChanged.connect(self.refresh_model_help)
-        self.refresh_model_help()
-        prompt.addWidget(self.label(self.t["description"]))
-        self.character_description = QPlainTextEdit()
-        self.character_description.setPlaceholderText(self.t["description_example"])
-        self.character_description.setFixedHeight(85)
-        prompt.addWidget(self.character_description)
-        prompt_actions = QHBoxLayout()
-        example = QPushButton(self.t["example"])
-        example.clicked.connect(lambda: self.character_description.setPlainText(self.t["description_example"]))
-        clear = QPushButton(self.t["clear_description"])
-        clear.clicked.connect(self.character_description.clear)
-        self.description_count = QLabel(f"0 / {MAX_PROMPT}")
-        self.character_description.textChanged.connect(lambda: self.description_count.setText(
-            f"{len(self.character_description.toPlainText())} / {MAX_PROMPT}"))
-        prompt_actions.addWidget(example)
-        prompt_actions.addWidget(clear)
-        self.generate_button = QPushButton(self.t["generate"])
-        self.generate_button.setObjectName("primary")
-        self.generate_button.clicked.connect(self.generate)
-        prompt_actions.addWidget(self.generate_button)
-        prompt_actions.addWidget(self.description_count)
-        prompt.addLayout(prompt_actions)
-        layout.addWidget(self.label(self.t["description_help"]))
-        row = QHBoxLayout()
-        controls = QGridLayout()
+        library_row.addWidget(self.save_character_button, 1)
+        library_row.addWidget(self.library_button, 1)
+        actions_col.addLayout(library_row)
+
+        quick_grid = QGridLayout()
+        quick_grid.setSpacing(6)
         self.random_button = QPushButton(self.t["random"])
         self.random_button.clicked.connect(lambda: self.apply_character(random_character()))
         previous = QPushButton(self.t["restore"])
         self.previous_button = previous
         previous.clicked.connect(self.restore_character)
-        controls.addWidget(self.random_button, 0, 0)
-        controls.addWidget(previous, 0, 1)
         recover = QPushButton(self.t["recover"])
+        recover.setToolTip(self.t["recover_help"])
         recover.clicked.connect(self.recovery_requested.emit)
-        controls.addWidget(recover, 1, 0)
         self.reset_button = QPushButton(self.t["reset_default"])
         self.reset_button.clicked.connect(lambda: self.apply_character(default_character()))
-        controls.addWidget(self.reset_button, 1, 1)
-        for button in (self.random_button, self.generate_button, previous, recover, self.reset_button):
-            button.setMinimumHeight(38)
-        row.addLayout(controls, 2)
-        layout.addLayout(row, 1)
-        layout.addWidget(self.label(self.t["custom_options"]))
-        layout.addWidget(self.label(self.t["custom_help"]))
+        quick_grid.addWidget(self.random_button, 0, 0)
+        quick_grid.addWidget(previous, 0, 1)
+        quick_grid.addWidget(recover, 1, 0)
+        quick_grid.addWidget(self.reset_button, 1, 1)
+        actions_col.addLayout(quick_grid)
+        studio_row.addLayout(actions_col, 1)
+        studio_outer.addLayout(studio_row)
+        layout.addWidget(studio_card)
+
+        # Clean 2-Mode Sub-Tabs: Direct Traits (instant) | Local Qwen AI
+        self.char_mode_tabs = QTabWidget()
+
+        # Sub-tab 1: Direct Traits & Color Swatches
+        traits_page = QWidget()
+        traits_layout = QVBoxLayout(traits_page)
+        traits_layout.setContentsMargins(14, 12, 14, 12)
+        traits_layout.setSpacing(10)
+        self.art_trait_note = QLabel(self.t["art_traits"])
+        self.art_trait_note.setObjectName("status")
+        self.art_trait_note.setWordWrap(True)
+        set_status_kind(self.art_trait_note, "warn")
+        traits_layout.addWidget(self.art_trait_note)
+
         self.custom_panel = QWidget()
         custom = QGridLayout(self.custom_panel)
         custom.setContentsMargins(0, 0, 0, 0)
+        custom.setSpacing(8)
         labels = CHARACTER_LABELS[self.config["language"] if self.config["language"] == "ko" else "en"]
-        self.character_colors, self.character_choices = {}, {}
+        self.character_colors, self.character_choices, self.color_swatches = {}, {}, {}
         for row_number, key in enumerate(COLORS):
+            swatch = make_color_swatch(self.config["character"].get(key, "#888888"), self.config.get("theme", "dark"))
+            self.color_swatches[key] = swatch
             field = QLineEdit()
+            field.setObjectName("monoField")
             field.setPlaceholderText("#RRGGBB · " + self.t["auto"])
+            field.textChanged.connect(lambda _text, k=key: self.update_color_swatch(k))
             self.character_colors[key] = field
             choose = QPushButton(self.t["choose_color"])
             choose.clicked.connect(lambda _, key=key: self.choose_character_color(key))
+            color_box = QHBoxLayout()
+            color_box.setSpacing(6)
+            color_box.addWidget(swatch)
+            color_box.addWidget(field, 1)
+            color_box.addWidget(choose)
             custom.addWidget(QLabel(labels[key]), row_number, 0)
-            custom.addWidget(field, row_number, 1)
-            custom.addWidget(choose, row_number, 2)
+            custom.addLayout(color_box, row_number, 1, 1, 3)
+            self.update_color_swatch(key)
         for number, (key, values) in enumerate(FEATURES.items()):
             field = QComboBox()
             field.addItem(self.t["auto"], None)
@@ -904,14 +1093,94 @@ class SettingsDialog(QDialog):
             row_number, column = len(COLORS) + number // 2, (number % 2) * 2
             custom.addWidget(QLabel(labels[key]), row_number, column)
             custom.addWidget(field, row_number, column + 1)
-        layout.addWidget(self.custom_panel)
+        traits_layout.addWidget(self.custom_panel)
+        apply_row = QHBoxLayout()
         self.custom_button = QPushButton(self.t["apply_custom"])
+        self.custom_button.setObjectName("accentOutline")
+        self.custom_button.setToolTip(self.t["custom_help"])
         self.custom_button.clicked.connect(self.apply_custom_options)
-        layout.addWidget(self.custom_button)
-        layout.addWidget(self.label(self.t["recover_help"]))
-        layout.addWidget(self.label(self.t["model_help"]))
-        self.art_trait_note = self.label(self.t["art_traits"])
-        layout.addWidget(self.art_trait_note)
+        apply_row.addWidget(self.custom_button)
+        apply_row.addStretch()
+        traits_layout.addLayout(apply_row)
+        traits_layout.addStretch()
+        self.char_mode_tabs.addTab(traits_page, self.t["tab_traits"])
+
+        # Sub-tab 2: Local Qwen AI Description (Ollama CLI tucked in collapsible disclosure)
+        ai_page = QWidget()
+        ai_layout = QVBoxLayout(ai_page)
+        ai_layout.setContentsMargins(14, 12, 14, 12)
+        ai_layout.setSpacing(10)
+        ai_head = QHBoxLayout()
+        desc_title = make_section_title(self.t["description"])
+        desc_title.setWordWrap(False)
+        ai_head.addWidget(desc_title)
+        ai_head.addStretch()
+        self.description_count = QLabel(f"0 / {MAX_PROMPT}")
+        self.description_count.setObjectName("monoHint")
+        ai_head.addWidget(self.description_count)
+        ai_layout.addLayout(ai_head)
+
+        self.character_description = QPlainTextEdit()
+        self.character_description.setPlaceholderText(self.t["description_example"])
+        self.character_description.setFixedHeight(96)
+        self.character_description.textChanged.connect(lambda: self.description_count.setText(
+            f"{len(self.character_description.toPlainText())} / {MAX_PROMPT}"))
+        ai_layout.addWidget(self.character_description)
+
+        prompt_actions = QHBoxLayout()
+        prompt_actions.setSpacing(8)
+        example = QPushButton(self.t["example"])
+        example.clicked.connect(lambda: self.character_description.setPlainText(self.t["description_example"]))
+        clear = QPushButton(self.t["clear_description"])
+        clear.clicked.connect(self.character_description.clear)
+        self.generate_button = QPushButton(self.t["generate"])
+        self.generate_button.setObjectName("primary")
+        self.generate_button.clicked.connect(self.generate)
+        prompt_actions.addWidget(example)
+        prompt_actions.addWidget(clear)
+        prompt_actions.addStretch()
+        prompt_actions.addWidget(self.generate_button)
+        ai_layout.addLayout(prompt_actions)
+
+        model_box, model_layout = make_collapsible(self.t["details_model"], expanded=False)
+        model_row = QHBoxLayout()
+        model_row.setSpacing(8)
+        model_row.addWidget(QLabel(self.t["designer_model"]))
+        self.character_model = QComboBox()
+        self.character_model.addItem(self.t["model_detail"], DETAIL_MODEL)
+        self.character_model.addItem(self.t["model_fast"], MODEL)
+        selected = self.config.get("designer_model", DETAIL_MODEL)
+        for model in models_for_vram(self.config["vram_tier"], self.config["advanced_models"])[2:]:
+            self.character_model.addItem(GPU_MODELS[model][1], model)
+        self.character_model.setCurrentIndex(max(0, self.character_model.findData(selected)))
+        model_row.addWidget(self.character_model, 1)
+        setup = QPushButton(self.t["model_setup"])
+        setup.clicked.connect(self.show_model_setup)
+        model_row.addWidget(setup)
+        model_layout.addLayout(model_row)
+
+        command_row = QHBoxLayout()
+        command_row.setSpacing(8)
+        self.model_command = QLineEdit()
+        self.model_command.setObjectName("monoField")
+        self.model_command.setReadOnly(True)
+        command_row.addWidget(self.model_command, 1)
+        self.copy_model_button = QPushButton(self.t["copy_model_command"])
+        self.copy_model_button.clicked.connect(self.copy_model_command)
+        command_row.addWidget(self.copy_model_button)
+        model_layout.addLayout(command_row)
+
+        self.model_memory = make_helper_label("")
+        model_layout.addWidget(self.model_memory)
+        model_layout.addWidget(make_helper_label(self.t["description_help"]))
+        model_layout.addWidget(make_helper_label(self.t["model_help"]))
+        self.character_model.currentIndexChanged.connect(self.refresh_model_help)
+        self.refresh_model_help()
+        ai_layout.addWidget(model_box)
+        ai_layout.addStretch()
+        self.char_mode_tabs.addTab(ai_page, self.t["tab_ai"])
+
+        layout.addWidget(self.char_mode_tabs, 1)
         self.refresh_art_traits()
 
     def save_character_locally(self):
@@ -983,31 +1252,57 @@ class SettingsDialog(QDialog):
         self.message.setText(self.t["model_command_copied"])
 
     def show_model_setup(self):
-        ModelSetupDialog(self.character_model.currentData(), self.config["language"], self).exec()
+        dialog = ModelSetupDialog(self.character_model.currentData(), self.config["language"], self)
+        dialog.exec()
+        dialog.deleteLater()
 
     def build_advanced(self):
         layout = self.page("advanced")
+        page_title = QLabel(self.t["advanced"])
+        page_title.setObjectName("pageTitle")
+        layout.addWidget(page_title)
+
+        art_card, art_layout = make_card()
+        art_head = QHBoxLayout()
+        art_head.addWidget(make_section_title(self.t["sec_adv_art"]))
+        art_head.addStretch()
         artwork = QPushButton(self.t["creative_art"])
+        artwork.setObjectName("accentOutline")
         artwork.clicked.connect(self.open_artwork)
-        layout.addWidget(artwork)
-        layout.addWidget(self.label(self.t["advanced_scope"]))
+        art_head.addWidget(artwork)
+        art_layout.addLayout(art_head)
+        layout.addWidget(art_card)
+
+        vram_card, vram_layout = make_card()
+        vram_head = QHBoxLayout()
+        vram_head.addWidget(make_section_title(self.t["sec_adv_vram"]))
+        vram_head.addStretch()
+        setup = QPushButton(self.t["model_setup"])
+        setup.clicked.connect(self.show_model_setup)
+        vram_head.addWidget(setup)
+        vram_layout.addLayout(vram_head)
         self.advanced_models = QCheckBox(self.t["advanced_models"])
         self.advanced_models.setChecked(self.config["advanced_models"])
-        layout.addWidget(self.advanced_models)
+        vram_layout.addWidget(self.advanced_models)
         form = QFormLayout()
+        form.setSpacing(8)
         self.vram_tier = QComboBox()
         for value in (0, 2, 4, 6, 8):
             self.vram_tier.addItem(self.t["vram_unknown"] if value == 0 else f"{value} GB", value)
         self.vram_tier.setCurrentIndex(self.vram_tier.findData(self.config["vram_tier"]))
         form.addRow(self.t["vram_tier"], self.vram_tier)
-        layout.addLayout(form)
-        layout.addWidget(self.label(self.t["advanced_help"]))
-        setup = QPushButton(self.t["model_setup"])
-        setup.clicked.connect(self.show_model_setup)
-        layout.addWidget(setup, alignment=Qt.AlignmentFlag.AlignLeft)
+        vram_layout.addLayout(form)
+        layout.addWidget(vram_card)
+
+        details_box, details_layout = make_collapsible(self.t["details_advanced"], expanded=False)
         for tier, model in ((2, DETAIL_MODEL), *((info[0], model) for model, info in GPU_MODELS.items())):
             name = "Qwen2.5 1.5B · Q4_K_M" if model == DETAIL_MODEL else GPU_MODELS[model][1]
-            layout.addWidget(self.label(f"{tier} GB → {name}"))
+            row_lbl = QLabel(f"{tier} GB  →  {name}")
+            row_lbl.setObjectName("monoHint")
+            details_layout.addWidget(row_lbl)
+        details_layout.addWidget(make_helper_label(self.t["advanced_help"]))
+        details_layout.addWidget(make_helper_label(self.t["advanced_scope"]))
+        layout.addWidget(details_box)
         layout.addStretch()
         self.advanced_models.toggled.connect(self.refresh_model_choices)
         self.vram_tier.currentIndexChanged.connect(self.refresh_model_choices)
@@ -1057,10 +1352,13 @@ class SettingsDialog(QDialog):
         self.character_preview.spec = spec
         self.character_preview.update()
         self.refresh_art_traits()
+        for key in getattr(self, "color_swatches", ()):
+            self.update_color_swatch(key)
         from .character_library import try_save
         from .library_ui import TEXT as LIBRARY_TEXT
         saved = try_save(spec, self.library_root)
         self.message.setText(self.t["generated"] + "\n" + LIBRARY_TEXT[self.config["language"]]["auto_saved" if saved else "auto_failed"])
+        set_status_kind(self.message, "safe" if saved else "warn")
 
     def restore_character(self):
         if self.config["character_history"]:
@@ -1069,6 +1367,8 @@ class SettingsDialog(QDialog):
             self.character_preview.spec = spec
             self.character_preview.update()
             self.refresh_art_traits()
+            for key in getattr(self, "color_swatches", ()):
+                self.update_color_swatch(key)
 
     def generate(self):
         if self.worker and self.worker.isRunning():
@@ -1112,14 +1412,28 @@ class SettingsDialog(QDialog):
 
     def build_about(self):
         layout = self.page("about")
-        layout.addWidget(self.label(self.t["credit"]))
+        page_title = QLabel(self.t["about"])
+        page_title.setObjectName("pageTitle")
+        layout.addWidget(page_title)
         language = "ko" if self.config["language"] == "ko" else "en"
-        layout.addWidget(self.label(f"Qwen2.5 / Qwen3 / Qwen3-VL · Apache-2.0\nSD 1.5 / SDXL · OpenRAIL (optional)\nhttps://huggingface.co/Qwen\n\nREADME.md · doc/{language}/MODELS.md\nTHIRD-PARTY-NOTICES.md · CONTRIBUTORS.md"))
-        layout.addWidget(self.label("https://github.com/hobby-programmer-5000/pawzura"))
+        credits_card, credits_layout = make_card()
+        credits_layout.addWidget(make_section_title(self.t["sec_about_credits"]))
+        credits_layout.addWidget(make_helper_label(self.t["credit"]))
+        repo_label = QLabel("https://github.com/hobby-programmer-5000/pawzura")
+        repo_label.setObjectName("monoHint")
+        repo_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        credits_layout.addWidget(repo_label)
+        layout.addWidget(credits_card)
+
+        lic_card, lic_layout = make_card()
+        lic_layout.addWidget(make_section_title(self.t["sec_about_licenses"]))
+        lic_layout.addWidget(make_helper_label(f"Qwen2.5 / Qwen3 / Qwen3-VL · Apache-2.0\nSD 1.5 / SDXL · OpenRAIL (optional)\nhttps://huggingface.co/Qwen\n\nREADME.md · doc/{language}/MODELS.md\nTHIRD-PARTY-NOTICES.md · CONTRIBUTORS.md"))
         notices = QPushButton("라이선스 문서 열기" if language == "ko" else "Open license notices")
+        notices.setObjectName("accentOutline")
         from .resources import resource_path
         notices.clicked.connect(lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(str(resource_path("licenses")))))
-        layout.addWidget(notices)
+        lic_layout.addWidget(notices, alignment=Qt.AlignmentFlag.AlignLeft)
+        layout.addWidget(lic_card)
         layout.addStretch()
 
     def save(self):
@@ -1167,7 +1481,9 @@ class SettingsDialog(QDialog):
                 windows.set_startup(old_startup)
                 raise
             self.applied.emit()
+            self.refresh_guard_pill()
             self.message.setText(self.t["saved"])
+            set_status_kind(self.message, "safe")
             if updates["language"] != self.config["language"]:
                 self.language_changed.emit()
         except (OSError, ValueError) as error:

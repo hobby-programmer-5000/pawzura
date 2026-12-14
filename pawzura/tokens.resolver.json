@@ -1,0 +1,31 @@
+{
+  "name": "Pawzura Design System Resolver",
+  "version": "2025.10",
+  "description": "W3C DTCG 2025.10 Resolver Module manifest for Pawzura Qt desktop and browser extension light/dark themes.",
+  "sets": {
+    "core": {
+      "description": "Base 3-tier primitive, semantic, and component token set",
+      "sources": [
+        { "$ref": "./design_tokens.dtcg.json" }
+      ]
+    }
+  },
+  "modifiers": {
+    "theme": {
+      "description": "Color polarity context switching (dark default on Windows desktop, light warm studio paper)",
+      "default": "dark",
+      "contexts": {
+        "dark": [
+          { "$ref": "./design_tokens.dtcg.json#/semantic/dark" }
+        ],
+        "light": [
+          { "$ref": "./design_tokens.dtcg.json#/semantic/color" }
+        ]
+      }
+    }
+  },
+  "resolutionOrder": [
+    { "$ref": "#/sets/core" },
+    { "$ref": "#/modifiers/theme" }
+  ]
+}

@@ -13,6 +13,7 @@ from .art_client import detect_motion, prepare_motion
 from .characters import GenerationError
 from .config import safe_character
 from .pet import CharacterPreview
+from .theme import apply_theme, make_card, make_helper_label, make_section_title, rig_colors, set_status_kind, style_rich_links, tokens as theme_tokens
 
 TEXT = {
     "en": {
@@ -58,7 +59,7 @@ def default_rig():
 
 class RegionCanvas(QWidget):
     changed = Signal()
-    COLORS = ("#f6bd60", "#8dd9cc", "#ed91ba", "#a7bfff")
+    COLORS = rig_colors()
 
     def __init__(self, spec, rig, theme="dark", parent=None):
         super().__init__(parent)
@@ -91,7 +92,8 @@ class RegionCanvas(QWidget):
     def paintEvent(self, event):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        painter.fillRect(self.rect(), QColor("#f0edf7" if self.theme == "light" else "#22263b"))
+        t = theme_tokens(self.theme)
+        painter.fillRect(self.rect(), QColor(t["surface-subtle"]))
         painter.drawImage(self.frame(), self.image)
         for index, name in enumerate(PARTS):
             item = self.rig["parts"][name]
@@ -198,22 +200,35 @@ class MotionDialog(QDialog):
         self.owner = owner or parent
         self.worker = None
         self.setWindowTitle(self.t["title"])
-        self.resize(920, 720)
+        self.resize(940, 720)
         self.setMinimumSize(800, 600)
+        apply_theme(self, theme)
         frame_layout = QVBoxLayout(self)
+        frame_layout.setContentsMargins(18, 14, 18, 14)
+        frame_layout.setSpacing(10)
+        title = QLabel(self.t["title"])
+        title.setObjectName("setupTitle")
+        frame_layout.addWidget(title)
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         body = QWidget()
         outer = QVBoxLayout(body)
+        outer.setContentsMargins(4, 4, 8, 4)
+        outer.setSpacing(10)
         outer.setSizeConstraint(QLayout.SizeConstraint.SetMinAndMaxSize)
-        outer.addWidget(self.label(self.t["help"]))
+        outer.addWidget(make_helper_label(self.t["help"]))
         self.enabled = QCheckBox(self.t["enabled"])
+        self.enabled.setObjectName("emphasisCheck")
         self.enabled.setChecked(True)
         outer.addWidget(self.enabled)
         row = QHBoxLayout()
+        row.setSpacing(12)
+        canvas_card, canvas_layout = make_card(margins=(10, 10, 10, 10), spacing=6)
         self.canvas = RegionCanvas(self.spec, safe_rig(self.spec.get("rig")) or default_rig(), theme)
-        row.addWidget(self.canvas, 1)
-        controls = QVBoxLayout()
+        canvas_layout.addWidget(self.canvas, 1)
+        row.addWidget(canvas_card, 1)
+        controls_card, controls = make_card(object_name="previewFrame", margins=(14, 14, 14, 14), spacing=8)
+        controls_card.setFixedWidth(274)
         self.select = QComboBox()
         for name, caption in zip(PARTS, self.t["parts"]):
             self.select.addItem(caption, name)
@@ -221,14 +236,15 @@ class MotionDialog(QDialog):
         controls.addWidget(self.select)
         self.preview = CharacterPreview(self.spec)
         self.preview.theme = theme
-        self.preview.setFixedSize(240, 260)
-        controls.addWidget(self.preview)
+        self.preview.setFixedSize(240, 250)
+        controls.addWidget(self.preview, 0, Qt.AlignmentFlag.AlignHCenter)
         self.pose = QComboBox()
         for key in ("walk", "wave", "hop", "cheer"):
             self.pose.addItem(self.t[key], key)
         self.pose.currentIndexChanged.connect(lambda: setattr(self.preview, "pose", self.pose.currentData()))
         controls.addWidget(self.pose)
         self.auto = QPushButton(self.t["auto"])
+        self.auto.setObjectName("accentOutline")
         self.auto.clicked.connect(lambda: self.start(False))
         controls.addWidget(self.auto)
         self.prepare = QPushButton(self.t["prepare"])
@@ -238,15 +254,19 @@ class MotionDialog(QDialog):
         self.reset_button.clicked.connect(self.reset)
         controls.addWidget(self.reset_button)
         controls.addStretch()
-        row.addLayout(controls)
+        row.addWidget(controls_card)
         outer.addLayout(row, 1)
-        license_label = self.label(self.t["license"])
-        license_label.setOpenExternalLinks(True)
-        outer.addWidget(license_label)
-        outer.addWidget(self.label(self.t["limits"]))
+        info_card, info_layout = make_card(object_name="subCard", margins=(12, 10, 12, 10), spacing=6)
+        license_label = make_helper_label(style_rich_links(self.t["license"], theme), rich=True)
+        info_layout.addWidget(license_label)
+        info_layout.addWidget(make_helper_label(self.t["limits"]))
+        outer.addWidget(info_card)
         scroll.setWidget(body)
         frame_layout.addWidget(scroll, 1)
-        self.status = self.label(self.t["ready"])
+        self.status = QLabel(self.t["ready"])
+        self.status.setObjectName("status")
+        self.status.setWordWrap(True)
+        set_status_kind(self.status, "neutral")
         frame_layout.addWidget(self.status)
         self.progress = QProgressBar()
         self.progress.setRange(0, 0)

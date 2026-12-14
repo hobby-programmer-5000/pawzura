@@ -85,6 +85,66 @@
       "duration_seconds": 16.0,
       "audio": false,
       "decode_exit_status": 0
+    },
+    {
+      "file": "pawzura-ui-demo-en.mp4",
+      "language": "en",
+      "format": "mp4",
+      "renderer": "scripts/render_ui_demo.py",
+      "app_source_version": "0.10.0",
+      "bytes": 645064,
+      "sha256": "32d37e5f727f4d65ead3f28bc38e8ca239799c4d23afc82f8e47321c79c86138",
+      "width": 1120,
+      "height": 700,
+      "frames": 384,
+      "duration_seconds": 16.0,
+      "audio": false,
+      "decode_exit_status": 0
+    },
+    {
+      "file": "pawzura-ui-demo-en.gif",
+      "language": "en",
+      "format": "gif",
+      "renderer": "scripts/render_ui_demo.py",
+      "app_source_version": "0.10.0",
+      "bytes": 2087525,
+      "sha256": "b592f9c7055fbdc0e54dfe288adb838cf4f4c4eaa561218ef31a3ea3ecec004f",
+      "width": 896,
+      "height": 560,
+      "frames": 192,
+      "duration_seconds": 16.0,
+      "audio": false,
+      "decode_exit_status": 0
+    },
+    {
+      "file": "pawzura-ui-demo-ko.mp4",
+      "language": "ko",
+      "format": "mp4",
+      "renderer": "scripts/render_ui_demo.py",
+      "app_source_version": "0.10.0",
+      "bytes": 656464,
+      "sha256": "3dbb2ca2139e41f07683532a5248220236a01b3a5fd96a17c7c5ffa84ea57e41",
+      "width": 1120,
+      "height": 700,
+      "frames": 384,
+      "duration_seconds": 16.0,
+      "audio": false,
+      "decode_exit_status": 0
+    },
+    {
+      "file": "pawzura-ui-demo-ko.gif",
+      "language": "ko",
+      "format": "gif",
+      "renderer": "scripts/render_ui_demo.py",
+      "app_source_version": "0.10.0",
+      "bytes": 2040498,
+      "sha256": "442f572ed5441216aae8599ca6368e6694d4384860e6d679d0fd7022d733323d",
+      "width": 896,
+      "height": 560,
+      "frames": 192,
+      "duration_seconds": 16.0,
+      "audio": false,
+      "decode_exit_status": 0
     }
   ]
 }

@@ -303,10 +303,19 @@ class CharacterPreview(QWidget):
         self.phase = 0.0
         self.pose = "walk"
         self.facing = 1
-        self.setMinimumSize(200, 220)
+        self.setMinimumSize(140, 148)
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.tick)
-        self.timer.start(40)
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        if not self.timer.isActive():
+            self.timer.start(40)
+
+    def hideEvent(self, event):
+        super().hideEvent(event)
+        if self.timer.isActive():
+            self.timer.stop()
 
     def tick(self):
         if self.isVisible():
@@ -316,15 +325,18 @@ class CharacterPreview(QWidget):
     def paintEvent(self, _):
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        p.setPen(Qt.PenStyle.NoPen)
-        p.setBrush(QColor("#f0edf7" if self.theme == "light" else "#22263b"))
-        p.drawRoundedRect(self.rect(), 22, 22)
+        from .theme import tokens as theme_tokens
+        t = theme_tokens(self.theme)
+        p.setPen(QPen(QColor(t["border-subtle"]), 1))
+        p.setBrush(QColor(t["surface-subtle"]))
+        p.drawRoundedRect(QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5), 14, 14)
         scale = min(self.width() / 180, self.height() / 180)
         p.translate((self.width() - 144 * scale) / 2, (self.height() - 144 * scale) / 2)
         p.scale(scale, scale)
         if self.pose == "hop":
             p.translate(0, -abs(math.sin(self.phase)) * 10)
-        p.setBrush(QColor("#ddd5e9" if self.theme == "light" else "#171b2b"))
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(QColor(t["border-subtle"] if self.theme == "light" else t["surface-canvas"]))
         p.drawEllipse(QRectF(37, 137, 72, 7))
         from .motion_pack import CLIPS
         draw_character(p, self.spec, self.phase, facing=self.facing, pose=self.pose,

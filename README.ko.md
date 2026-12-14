@@ -6,8 +6,10 @@ Windows 작업표시줄 위에서 모니터를 오가며 걷고 커서·클릭�
 
 Windows 10 (1809+) / Windows 11 · x64 · Python 3.12–3.15 · MIT · [![Antigravity](https://img.shields.io/badge/AI_Rigging-Antigravity-4285F4?logo=google&logoColor=white)](doc/ko/CONTRIBUTORS.md) [![Codex](https://img.shields.io/badge/AI_Assistant-Codex-412991?logo=openai&logoColor=white)](doc/ko/CONTRIBUTORS.md)
 
+[![Pawzura 0.10 UI 투어: 사이드바 레이아웃, 다크·라이트 테마, 창작 그림 스튜디오](artifacts/demo/pawzura-ui-demo-ko.gif)](artifacts/demo/pawzura-ui-demo-ko.mp4)
+*0.10 UI · 스튜디오 투어 ([MP4 보기](artifacts/demo/pawzura-ui-demo-ko.mp4)) · [제작 방식](doc/ko/DEMO.md).*
 [![딴짓 프로그램과 탭을 닫고 허용한 작업은 유지하는 Pawzura 동작 데모](artifacts/demo/pawzura-demo-ko.gif)](artifacts/demo/pawzura-demo-ko.mp4)
-*집중을 방해하는 프로그램 창과 탭은 정리하고, 허용한 작업은 그대로 유지합니다. [MP4 보기](artifacts/demo/pawzura-demo-ko.mp4) · [제작 방식](doc/ko/DEMO.md).*
+*집중 지킴이: 방해되는 프로그램 창과 탭은 정리하고 허용한 작업은 유지합니다 ([MP4 보기](artifacts/demo/pawzura-demo-ko.mp4)).*
 
 > [!WARNING]
 > **처음에는 미리보기 모드를 켜고 사용하세요.** 프로그램 허용 목록과 제어할 각 브라우저의 사이트 허용 목록을 완전히 채우고 검증하기 전까지는 미리보기 모드 해제를 권장하지 않습니다. 해제하면 미허용 창·탭이 닫혀 저장하지 않은 작업이 손실될 수 있습니다. **해제 후 발생하는 위험은 사용자가 부담하며, 법률이 허용하는 범위에서 작성자와 관리자는 그로 인한 손실·손해 및 기타 결과에 책임을 지지 않습니다.**
@@ -18,9 +20,7 @@ Windows 10 (1809+) / Windows 11 · x64 · Python 3.12–3.15 · MIT · [![Antigr
 2. 단일 EXE를 더블 클릭하거나 **ZIP 전체를 풀고** `Pawzura/Pawzura.exe`를 실행하세요. [배포 형식과 중복 실행 안내](doc/ko/SINGLE-EXE.md).
 3. **General → Preview bite animation**으로 체험하세요. 처음에는 **감시 OFF·미리보기 ON**입니다.
 
-앱 기본 언어는 영어입니다. **General → Language → 한국어 → Save settings**로 바꾸세요. 소스로 쓰려면 빌드 대신 **run.bat**를 더블 클릭하세요.
-
-**실행 전 확인:** 서명되지 않은 빌드라 **Windows SmartScreen**이 표시될 수 있습니다. 공식 배포 파일과 체크섬을 확인한 뒤, 제공되는 경우에만 **추가 정보 → 실행**을 선택하세요. [실행 안내](doc/ko/GETTING_STARTED.md).
+앱 기본 언어는 영어입니다(**General → Language → 한국어 → Save settings**, 소스는 **run.bat**). 서명되지 않은 빌드라 **Windows SmartScreen**이 뜰 수 있으니 공식 다운로드·체크섬 확인 후 **추가 정보 → 실행**을 선택하세요([실행 안내](doc/ko/GETTING_STARTED.md)).
 
 **AI 설계에는 실행 중인 Ollama와 충분한 가용 RAM·VRAM이 필요합니다.** Qwen 도형: 캐릭터 → **명령 복사** → PowerShell → `success` 대기 → 생성. GPU 그림: **창작 그림 만들기…** → 모델 라이선스 확인 → **실행환경·선택 모델 준비**. [그림 준비](doc/ko/CREATIVE-ART.md) · [Qwen 명령](doc/ko/ADVANCED-MODELS.md). 기본·임의 캐릭터는 모델이 필요 없습니다.
 
@@ -36,7 +36,7 @@ Windows 10 (1809+) / Windows 11 · x64 · Python 3.12–3.15 · MIT · [![Antigr
 **그림 생성이나 실행환경 준비만으로 3D 움직임이 만들어지지는 않습니다.** 선택형 실험 기능이며 최소 **8 GB VRAM**의 NVIDIA CUDA GPU가 필요합니다.
 
 1. **설정 → 캐릭터 → 창작 그림 만들기…**를 열고 라이선스 확인란을 체크하세요. 기존 그림은 자동으로 불러오므로 다시 그릴 필요가 없습니다.
-2. **창 안쪽을 아래로 내려 그림과 ‘그림 손발 움직임 설정…’ 아래**의 **3D 움직임 준비 · 8GB · 포즈 추정 보조**를 누르세요. 위쪽 **1. 실행환경·선택 모델 준비**와 다른 버튼입니다.
+2. **2. 2D·3D 움직임** 탭으로 이동해 **3D 움직임 준비 · 8GB · 포즈 추정 보조**를 누르세요(위쪽 **1. 실행환경·선택 모델 준비**와 별개입니다).
 3. 완료 후 **이 캐릭터 사용 → 메인 창에서 설정 저장**을 누르세요. 준비만 마쳐서는 바탕화면 캐릭터가 바뀌지 않습니다. [자세한 3D 사용법·문제 해결](doc/ko/3D-MOTION.md).
 
 | 할 일 | 문서 |
@@ -52,4 +52,4 @@ Windows 10 (1809+) / Windows 11 · x64 · Python 3.12–3.15 · MIT · [![Antigr
 | --- | --- | --- |
 | [hobby-programmer-5000](https://github.com/hobby-programmer-5000) | [Antigravity (DeepMind)](doc/ko/CONTRIBUTORS.md) | [ChatGPT (Codex)](https://github.com/apps/chatgpt-codex-connector) |
 
-자체 코드 [MIT](LICENSE) · [그림 정책](doc/ko/ASSET-LICENSING.md). [기여 역할](doc/ko/CONTRIBUTORS.md) · [0.9.2 변경](doc/ko/RELEASE-v0.9.2.md) · [전체 안내](doc/README.ko.md).
+자체 코드 [MIT](LICENSE) · [그림 정책](doc/ko/ASSET-LICENSING.md). [기여 역할](doc/ko/CONTRIBUTORS.md) · [0.10.0 변경](doc/ko/RELEASE-v0.10.0.md) · [전체 안내](doc/README.ko.md).

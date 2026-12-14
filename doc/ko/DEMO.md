@@ -2,7 +2,7 @@
 
 # README 동작 데모
 
-[영어 MP4](../../artifacts/demo/pawzura-demo-en.mp4) · [한국어 MP4](../../artifacts/demo/pawzura-demo-ko.mp4). 각각 16초의 무음 영상이며, README에는 반복 재생하는 GIF 미리보기를 넣었습니다.
+[동작 영어 MP4](../../artifacts/demo/pawzura-demo-en.mp4) · [동작 한국어 MP4](../../artifacts/demo/pawzura-demo-ko.mp4) · [0.10 UI 투어 영어 MP4](../../artifacts/demo/pawzura-ui-demo-en.mp4) · [0.10 UI 투어 한국어 MP4](../../artifacts/demo/pawzura-ui-demo-ko.mp4). 각각 16초의 무음 영상이며, README에는 반복 재생하는 GIF 미리보기를 넣었습니다.
 
 창·작업 표시줄·사이트·브라우저 탭은 직접 만든 가상 화면입니다. 캐릭터에는 Pawzura의 기존 `Pet.bite`, `Pet.tick`, `draw_character`, 균열 효과와 별도 탭 표적을 사용합니다. 물기 콜백은 메모리 안의 장면 상태만 바꿉니다. 가상 프로그램이 먼저 사라지고, 이어서 가상 탭 하나만 사라지며 허용한 탭과 브라우저는 유지됩니다. 동작 방식을 보여주는 연출이며, 실제 창 종료나 확장 프로그램 통합을 녹화한 증거는 아닙니다.
 
@@ -18,9 +18,14 @@
 .\.venv-standard\Scripts\python.exe scripts/render_demo.py --language en --output .cache/demo-en
 ffmpeg -nostdin -n -framerate 24 -i .cache/demo-en/frame-%04d.png -an -c:v libx264 -crf 19 -pix_fmt yuv420p -movflags +faststart demo-en.mp4
 ffmpeg -nostdin -n -framerate 24 -i .cache/demo-en/frame-%04d.png -filter_complex "fps=12,scale=896:560:flags=lanczos,split[a][b];[a]palettegen=stats_mode=diff:max_colors=128[p];[b][p]paletteuse=dither=bayer:bayer_scale=4" -loop 0 demo-en.gif
+
+# 0.10 UI 투어 (임시 설정 파일만 사용하는 offscreen 샌드박스 렌더링)
+.\.venv-standard\Scripts\python.exe scripts/render_ui_demo.py --language ko --output .cache/ui-demo-ko
+ffmpeg -nostdin -n -framerate 24 -i .cache/ui-demo-ko/frame-%04d.png -an -c:v libx264 -crf 19 -pix_fmt yuv420p -movflags +faststart ui-demo-ko.mp4
+ffmpeg -nostdin -n -framerate 24 -i .cache/ui-demo-ko/frame-%04d.png -filter_complex "fps=12,scale=896:560:flags=lanczos,split[a][b];[a]palettegen=stats_mode=diff:max_colors=128[p];[b][p]paletteuse=dither=bayer:bayer_scale=4" -loop 0 ui-demo-ko.gif
 ```
 
-`render.json`에는 1120×700 프레임 384개, 가상 종료 콜백 두 번, 허용한 탭의 유지가 기록됩니다. MP4는 24 fps, GIF는 896×560에서 약 12 fps입니다. 커밋 대상 [매니페스트](../../artifacts/demo/manifest.json)는 정확한 출력 해시·구성 요소 버전·출처를 기록합니다. [미디어 고지](../../artifacts/demo/NOTICE.md)에는 권리와 기여 역할을 기록합니다. 향후 앱 빌드에는 명시한 공개 데모 파일 6개만 복사하며 작업 프레임과 진단 자료는 제외합니다.
+`render.json`에는 1120×700 프레임 384개, 가상 종료 콜백 두 번, 허용한 탭의 유지(및 `render_ui_demo.py`의 offscreen UI 투어 메타데이터)가 기록됩니다. MP4는 24 fps, GIF는 896×560에서 약 12 fps입니다. 커밋 대상 [매니페스트](../../artifacts/demo/manifest.json)는 정확한 출력 해시·구성 요소 버전·출처를 기록합니다. [미디어 고지](../../artifacts/demo/NOTICE.md)에는 권리와 기여 역할을 기록합니다. 향후 앱 빌드에는 명시한 공개 데모 파일 10개만 복사하며 작업 프레임과 진단 자료는 제외합니다.
 
 ## 권리와 확인 범위
 

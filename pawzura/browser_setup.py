@@ -15,6 +15,7 @@ from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QApplication, QDialog, QFileDialog, QHBoxLayout, QLabel, QLineEdit, QPushButton, QStackedWidget, QVBoxLayout, QWidget
 
 from .config import BROWSERS, BROWSER_EXECUTABLES, data_dir
+from .theme import apply_theme, make_card, make_helper_label, set_status_kind
 
 FILES = ("manifest.json", "background.js", "options.html", "options.js", "options-i18n.js", "options.css")
 MANAGERS = {name: f"{name}://extensions" for name in BROWSERS}
@@ -141,21 +142,41 @@ class BrowserSetupDialog(QDialog):
         self.executable = find_browser(browser)
         self.folder = None
         self.setWindowTitle("Pawzura · " + self.t["title"])
-        self.resize(760, 610)
+        self.resize(780, 620)
+        theme_name = parent.theme.currentData() if parent is not None and hasattr(parent, "theme") else "dark"
+        apply_theme(self, theme_name)
         layout = QVBoxLayout(self)
+        layout.setContentsMargins(20, 16, 20, 16)
+        layout.setSpacing(10)
         title = self.label(self.t["title"] + " — " + browser.capitalize())
         title.setObjectName("setupTitle")
         layout.addWidget(title)
-        layout.addWidget(self.label(self.t["intro"]))
+        layout.addWidget(make_helper_label(self.t["intro"]))
+        # Clear 3-step visual progress bar
+        step_row = QHBoxLayout()
+        step_row.setSpacing(8)
+        step_names = ("1. 확장 설치", "2. 연결 승인", "3. 완료") if language == "ko" else ("1. Install extension", "2. Approve pairing", "3. Connected")
+        self.step_pills = []
+        for idx, name in enumerate(step_names):
+            pill = QLabel(name)
+            pill.setObjectName("stepPill")
+            pill.setProperty("activeStep", "true" if idx == 0 else "false")
+            self.step_pills.append(pill)
+            step_row.addWidget(pill)
+        step_row.addStretch()
+        layout.addLayout(step_row)
+
         self.pages = QStackedWidget()
-        layout.addWidget(self.pages)
-        first = QWidget()
-        install = QVBoxLayout(first)
+        self.pages.currentChanged.connect(self.update_step_pills)
+        layout.addWidget(self.pages, 1)
+        first, install = make_card(margins=(16, 14, 16, 14), spacing=10)
         install.addWidget(self.label(self.t["firefox"] if browser in FIREFOX else self.t["chromium"]))
         self.folder_field = QLineEdit()
+        self.folder_field.setObjectName("monoField")
         self.folder_field.setReadOnly(True)
         folder_row = QHBoxLayout()
-        folder_row.addWidget(self.folder_field)
+        folder_row.setSpacing(8)
+        folder_row.addWidget(self.folder_field, 1)
         copy = QPushButton(self.t["copy"])
         copy.clicked.connect(self.copy_folder)
         folder_row.addWidget(copy)
@@ -164,14 +185,17 @@ class BrowserSetupDialog(QDialog):
             button = QPushButton(self.t[key])
             button.clicked.connect(callback)
             install.addWidget(button)
-            if key == "open": button.setObjectName("primary")
+            if key == "open":
+                button.setObjectName("primary")
+            if key == "next":
+                button.setObjectName("accentOutline")
             if key == "choose":
                 self.choose_button = button
                 button.setVisible(self.executable is None)
-        install.addWidget(self.label(self.t["old"]))
+        install.addWidget(make_helper_label(self.t["old"]))
+        install.addStretch()
         self.pages.addWidget(first)
-        second = QWidget()
-        pair = QVBoxLayout(second)
+        second, pair = make_card(margins=(16, 14, 16, 14), spacing=10)
         pair.addWidget(self.label(self.t["firefox_pair"] if browser in FIREFOX else self.t["pair"]))
         connect = QPushButton(self.t["connect"])
         connect.setObjectName("primary")
@@ -182,22 +206,34 @@ class BrowserSetupDialog(QDialog):
         pair.addWidget(back)
         pair.addStretch()
         self.pages.addWidget(second)
-        third = QWidget()
-        complete = QVBoxLayout(third)
+        third, complete = make_card(margins=(16, 14, 16, 14), spacing=10)
         complete.addWidget(self.label(self.t["connected"]))
         done = QPushButton(self.t["done"])
+        done.setObjectName("primary")
         done.clicked.connect(self.hide)
         complete.addWidget(done)
         complete.addStretch()
         self.pages.addWidget(third)
-        self.status = self.label(self.t["start"])
+        self.status = QLabel(self.t["start"])
+        self.status.setObjectName("status")
+        self.status.setWordWrap(True)
+        set_status_kind(self.status, "neutral")
         layout.addWidget(self.status)
+        footer = QHBoxLayout()
+        footer.addStretch()
         close = QPushButton(self.t["close"])
         close.clicked.connect(self.hide)
-        layout.addWidget(close)
+        footer.addWidget(close)
+        layout.addLayout(footer)
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.refresh_connection)
         self.timer.start(1000)
+
+    def update_step_pills(self, current_index):
+        for idx, pill in enumerate(self.step_pills):
+            pill.setProperty("activeStep", "true" if idx == current_index else "false")
+            pill.style().unpolish(pill)
+            pill.style().polish(pill)
 
     def label(self, text):
         label = QLabel(text)

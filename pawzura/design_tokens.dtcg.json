@@ -1,0 +1,306 @@
+{
+  "$description": "W3C DTCG 2025.10 3-tier token architecture for Pawzura (Warm Studio Paper Light & Quiet Desk Charcoal Dark, OKLCH verified).",
+  "primitive": {
+    "color": {
+      "$type": "color",
+      "paper-50": {
+        "$value": { "colorSpace": "oklch", "components": [0.971, 0.006, 90], "alpha": 1, "hex": "#F7F6F2" },
+        "$description": "Warm alabaster studio canvas (light)"
+      },
+      "paper-0": {
+        "$value": { "colorSpace": "oklch", "components": [1.0, 0.0, 0], "alpha": 1, "hex": "#FFFFFF" },
+        "$description": "Crisp card and input surface (light)"
+      },
+      "paper-100": {
+        "$value": { "colorSpace": "oklch", "components": [0.943, 0.011, 90], "alpha": 1, "hex": "#EFECE4" },
+        "$description": "Secondary button and recessed well surface (light)"
+      },
+      "paper-200": {
+        "$value": { "colorSpace": "oklch", "components": [0.903, 0.013, 90], "alpha": 1, "hex": "#E3DFD4" },
+        "$description": "Hovered secondary control surface (light)"
+      },
+      "stone-300": {
+        "$value": { "colorSpace": "oklch", "components": [0.875, 0.013, 88], "alpha": 1, "hex": "#D8D4C9" },
+        "$description": "Subtle 1px structural hairline border (light)"
+      },
+      "stone-400": {
+        "$value": { "colorSpace": "oklch", "components": [0.579, 0.014, 86], "alpha": 1, "hex": "#7E7A70" },
+        "$description": "Interactive input/control border meeting WCAG 2.2 SC 1.4.11 >= 3:1 (light)"
+      },
+      "ink-900": {
+        "$value": { "colorSpace": "oklch", "components": [0.221, 0.005, 85], "alpha": 1, "hex": "#1C1B18" },
+        "$description": "Primary warm charcoal ink (light)"
+      },
+      "ink-600": {
+        "$value": { "colorSpace": "oklch", "components": [0.435, 0.009, 85], "alpha": 1, "hex": "#535049" },
+        "$description": "Secondary helper ink (light, >= 8:1 AAA on white)"
+      },
+      "ink-500": {
+        "$value": { "colorSpace": "oklch", "components": [0.515, 0.009, 85], "alpha": 1, "hex": "#69655D" },
+        "$description": "Disabled control ink (light, >= 4.5:1 AA on paper-100)"
+      },
+      "graphite-950": {
+        "$value": { "colorSpace": "oklch", "components": [0.186, 0.011, 272], "alpha": 1, "hex": "#121319" },
+        "$description": "Deepest input well surface (dark)"
+      },
+      "graphite-900": {
+        "$value": { "colorSpace": "oklch", "components": [0.201, 0.011, 272], "alpha": 1, "hex": "#15161C" },
+        "$description": "Quiet desk charcoal window canvas (dark, zero OLED halation)"
+      },
+      "graphite-850": {
+        "$value": { "colorSpace": "oklch", "components": [0.236, 0.014, 272], "alpha": 1, "hex": "#1C1E26" },
+        "$description": "Raised card and tab pane surface (dark)"
+      },
+      "graphite-800": {
+        "$value": { "colorSpace": "oklch", "components": [0.278, 0.019, 272], "alpha": 1, "hex": "#252834" },
+        "$description": "Secondary control surface (dark)"
+      },
+      "graphite-750": {
+        "$value": { "colorSpace": "oklch", "components": [0.326, 0.022, 272], "alpha": 1, "hex": "#303445" },
+        "$description": "Hovered secondary control surface (dark)"
+      },
+      "graphite-700": {
+        "$value": { "colorSpace": "oklch", "components": [0.315, 0.019, 272], "alpha": 1, "hex": "#2E313E" },
+        "$description": "Subtle 1px structural hairline border (dark)"
+      },
+      "graphite-600": {
+        "$value": { "colorSpace": "oklch", "components": [0.562, 0.036, 271], "alpha": 1, "hex": "#6E748C" },
+        "$description": "Interactive input and checkbox border meeting WCAG 2.2 SC 1.4.11 >= 3:1 (dark)"
+      },
+      "parchment-100": {
+        "$value": { "colorSpace": "oklch", "components": [0.953, 0.006, 85], "alpha": 1, "hex": "#F1EFEA" },
+        "$description": "Primary warm off-white ink (dark)"
+      },
+      "slate-300": {
+        "$value": { "colorSpace": "oklch", "components": [0.788, 0.017, 272], "alpha": 1, "hex": "#B7BAC8" },
+        "$description": "Secondary helper ink (dark, >= 8.6:1 AAA)"
+      },
+      "slate-400": {
+        "$value": { "colorSpace": "oklch", "components": [0.655, 0.02, 272], "alpha": 1, "hex": "#8D92A6" },
+        "$description": "Disabled control ink (dark, >= 4.5:1 AA on graphite-800)"
+      },
+      "plum": {
+        "$root": {
+          "$value": { "colorSpace": "oklch", "components": [0.431, 0.133, 297], "alpha": 1, "hex": "#5B3E8C" },
+          "$description": "Botanical plum primary accent (light, W3C DTCG 2025.10 $root)"
+        },
+        "hover": {
+          "$value": { "colorSpace": "oklch", "components": [0.371, 0.125, 297], "alpha": 1, "hex": "#4A3075" },
+          "$description": "Botanical plum hover state (light)"
+        },
+        "soft": {
+          "$value": { "colorSpace": "oklch", "components": [0.941, 0.022, 297], "alpha": 1, "hex": "#EFEAF7" },
+          "$description": "Soft botanical plum highlight well (light)"
+        },
+        "ink": {
+          "$value": { "colorSpace": "oklch", "components": [0.335, 0.115, 297], "alpha": 1, "hex": "#3F2866" },
+          "$description": "High-contrast plum ink on light/soft surfaces"
+        },
+        "dark": {
+          "$value": { "colorSpace": "oklch", "components": [0.818, 0.088, 298], "alpha": 1, "hex": "#C9B6F2" },
+          "$description": "Luminous soft lavender accent (dark)"
+        },
+        "dark-hover": {
+          "$value": { "colorSpace": "oklch", "components": [0.881, 0.062, 298], "alpha": 1, "hex": "#DBD0F7" },
+          "$description": "Hover lavender accent (dark)"
+        },
+        "dark-soft": {
+          "$value": { "colorSpace": "oklch", "components": [0.289, 0.045, 298], "alpha": 1, "hex": "#2D273D" },
+          "$description": "Selected tab/pill tint (dark)"
+        },
+        "dark-ink": {
+          "$value": { "colorSpace": "oklch", "components": [0.205, 0.036, 296], "alpha": 1, "hex": "#1A1526" },
+          "$description": "Dark text ink on lavender primary button"
+        },
+        "dark-soft-ink": {
+          "$value": { "colorSpace": "oklch", "components": [0.905, 0.064, 298], "alpha": 1, "hex": "#E4D8FF" },
+          "$description": "Selected tab label ink (dark)"
+        }
+      },
+      "spruce-700": {
+        "$value": { "colorSpace": "oklch", "components": [0.425, 0.075, 170], "alpha": 1, "hex": "#155A4B" },
+        "$description": "Safe/connected ink (light)"
+      },
+      "spruce-50": {
+        "$value": { "colorSpace": "oklch", "components": [0.946, 0.021, 170], "alpha": 1, "hex": "#E4F3EE" },
+        "$description": "Safe/connected fill (light)"
+      },
+      "spruce-300": {
+        "$value": { "colorSpace": "oklch", "components": [0.858, 0.078, 172], "alpha": 1, "hex": "#9CE2CE" },
+        "$description": "Safe/connected ink (dark)"
+      },
+      "spruce-950": {
+        "$value": { "colorSpace": "oklch", "components": [0.275, 0.032, 172], "alpha": 1, "hex": "#182B27" },
+        "$description": "Safe/connected fill (dark)"
+      },
+      "ochre-700": {
+        "$value": { "colorSpace": "oklch", "components": [0.432, 0.112, 65], "alpha": 1, "hex": "#784308" },
+        "$description": "Live-guard/caution ink (light)"
+      },
+      "ochre-50": {
+        "$value": { "colorSpace": "oklch", "components": [0.959, 0.036, 80], "alpha": 1, "hex": "#FDF1DC" },
+        "$description": "Live-guard/caution fill (light)"
+      },
+      "ochre-300": {
+        "$value": { "colorSpace": "oklch", "components": [0.852, 0.101, 80], "alpha": 1, "hex": "#F4CA86" },
+        "$description": "Live-guard/caution ink (dark)"
+      },
+      "ochre-950": {
+        "$value": { "colorSpace": "oklch", "components": [0.268, 0.034, 72], "alpha": 1, "hex": "#2D2417" },
+        "$description": "Live-guard/caution fill (dark)"
+      },
+      "brick-700": {
+        "$value": { "colorSpace": "oklch", "components": [0.425, 0.155, 22], "alpha": 1, "hex": "#8E1B22" },
+        "$description": "Error/destructive ink (light)"
+      },
+      "brick-50": {
+        "$value": { "colorSpace": "oklch", "components": [0.946, 0.025, 18], "alpha": 1, "hex": "#FCE8E9" },
+        "$description": "Error/destructive fill (light)"
+      },
+      "brick-300": {
+        "$value": { "colorSpace": "oklch", "components": [0.795, 0.095, 16], "alpha": 1, "hex": "#F7A8AE" },
+        "$description": "Error/destructive ink (dark)"
+      },
+      "brick-950": {
+        "$value": { "colorSpace": "oklch", "components": [0.258, 0.044, 16], "alpha": 1, "hex": "#321B1F" },
+        "$description": "Error/destructive fill (dark)"
+      },
+      "cvd-left-hand": {
+        "$value": { "colorSpace": "oklch", "components": [0.768, 0.165, 76], "alpha": 1, "hex": "#E69F00" },
+        "$description": "CVD-safe limb overlay: left hand (Okabe-Ito amber)"
+      },
+      "cvd-right-hand": {
+        "$value": { "colorSpace": "oklch", "components": [0.628, 0.135, 162], "alpha": 1, "hex": "#009E73" },
+        "$description": "CVD-safe limb overlay: right hand (Okabe-Ito bluish green)"
+      },
+      "cvd-left-foot": {
+        "$value": { "colorSpace": "oklch", "components": [0.656, 0.122, 344], "alpha": 1, "hex": "#CC79A7" },
+        "$description": "CVD-safe limb overlay: left foot (Okabe-Ito reddish purple)"
+      },
+      "cvd-right-foot": {
+        "$value": { "colorSpace": "oklch", "components": [0.735, 0.118, 232], "alpha": 1, "hex": "#56B4E9" },
+        "$description": "CVD-safe limb overlay: right foot (Okabe-Ito sky blue)"
+      }
+    },
+    "space": {
+      "$type": "dimension",
+      "1": { "$value": { "value": 4, "unit": "px" } },
+      "2": { "$value": { "value": 8, "unit": "px" } },
+      "3": { "$value": { "value": 12, "unit": "px" } },
+      "4": { "$value": { "value": 16, "unit": "px" } },
+      "5": { "$value": { "value": 20, "unit": "px" } },
+      "6": { "$value": { "value": 24, "unit": "px" } }
+    },
+    "radius": {
+      "$type": "dimension",
+      "sm": { "$value": { "value": 6, "unit": "px" } },
+      "md": { "$value": { "value": 10, "unit": "px" } },
+      "lg": { "$value": { "value": 14, "unit": "px" } }
+    },
+    "font": {
+      "$type": "fontFamily",
+      "ui": {
+        "$value": ["Segoe UI Variable Text", "Segoe UI", "Malgun Gothic", "Pretendard", "system-ui", "sans-serif"],
+        "$description": "Windows-native EN/KO UI sans stack"
+      },
+      "mono": {
+        "$value": ["Cascadia Mono", "Consolas", "ui-monospace", "monospace"],
+        "$description": "Tabular monospace stack for commands, ports, and counters"
+      }
+    },
+    "motion": {
+      "duration-fast": {
+        "$type": "duration",
+        "$value": { "value": 140, "unit": "ms" },
+        "$description": "Crisp focus/hover transition duration"
+      },
+      "easing-standard": {
+        "$type": "cubicBezier",
+        "$value": [0.2, 0.0, 0.0, 1.0],
+        "$description": "Standard decelerated easing curve"
+      }
+    }
+  },
+  "semantic": {
+    "color": {
+      "$type": "color",
+      "surface-canvas": { "$value": "{primitive.color.paper-50}" },
+      "surface-raised": { "$value": "{primitive.color.paper-0}" },
+      "surface-subtle": { "$value": "{primitive.color.paper-100}" },
+      "surface-control": { "$value": "{primitive.color.paper-100}" },
+      "surface-control-hover": { "$value": "{primitive.color.paper-200}" },
+      "surface-input": { "$value": "{primitive.color.paper-0}" },
+      "border-subtle": { "$value": "{primitive.color.stone-300}" },
+      "border-control": { "$value": "{primitive.color.stone-400}" },
+      "ink-primary": { "$value": "{primitive.color.ink-900}" },
+      "ink-muted": { "$value": "{primitive.color.ink-600}" },
+      "ink-disabled": { "$value": "{primitive.color.ink-500}" },
+      "accent-primary": { "$value": "{primitive.color.plum.$root}" },
+      "accent-hover": { "$value": "{primitive.color.plum.hover}" },
+      "accent-soft": { "$value": "{primitive.color.plum.soft}" },
+      "accent-soft-ink": { "$value": "{primitive.color.plum.ink}" },
+      "accent-on-primary": { "$value": "{primitive.color.paper-0}" },
+      "link-primary": { "$value": "{primitive.color.plum.ink}" },
+      "focus-ring": { "$value": "{primitive.color.plum.$root}" },
+      "status-success": { "$value": "{primitive.color.spruce-700}" },
+      "status-success-bg": { "$value": "{primitive.color.spruce-50}" },
+      "status-warning": { "$value": "{primitive.color.ochre-700}" },
+      "status-warning-bg": { "$value": "{primitive.color.ochre-50}" },
+      "status-danger": { "$value": "{primitive.color.brick-700}" },
+      "status-danger-bg": { "$value": "{primitive.color.brick-50}" },
+      "series-1": { "$value": "{primitive.color.cvd-left-hand}" },
+      "series-2": { "$value": "{primitive.color.cvd-right-hand}" },
+      "series-3": { "$value": "{primitive.color.cvd-left-foot}" },
+      "series-4": { "$value": "{primitive.color.cvd-right-foot}" }
+    },
+    "dark": {
+      "$type": "color",
+      "surface-canvas": { "$value": "{primitive.color.graphite-900}" },
+      "surface-raised": { "$value": "{primitive.color.graphite-850}" },
+      "surface-subtle": { "$value": "{primitive.color.graphite-800}" },
+      "surface-control": { "$value": "{primitive.color.graphite-800}" },
+      "surface-control-hover": { "$value": "{primitive.color.graphite-750}" },
+      "surface-input": { "$value": "{primitive.color.graphite-950}" },
+      "border-subtle": { "$value": "{primitive.color.graphite-700}" },
+      "border-control": { "$value": "{primitive.color.graphite-600}" },
+      "ink-primary": { "$value": "{primitive.color.parchment-100}" },
+      "ink-muted": { "$value": "{primitive.color.slate-300}" },
+      "ink-disabled": { "$value": "{primitive.color.slate-400}" },
+      "accent-primary": { "$value": "{primitive.color.plum.dark}" },
+      "accent-hover": { "$value": "{primitive.color.plum.dark-hover}" },
+      "accent-soft": { "$value": "{primitive.color.plum.dark-soft}" },
+      "accent-soft-ink": { "$value": "{primitive.color.plum.dark-soft-ink}" },
+      "accent-on-primary": { "$value": "{primitive.color.plum.dark-ink}" },
+      "link-primary": { "$value": "{primitive.color.plum.dark}" },
+      "focus-ring": { "$value": "{primitive.color.plum.dark}" },
+      "status-success": { "$value": "{primitive.color.spruce-300}" },
+      "status-success-bg": { "$value": "{primitive.color.spruce-950}" },
+      "status-warning": { "$value": "{primitive.color.ochre-300}" },
+      "status-warning-bg": { "$value": "{primitive.color.ochre-950}" },
+      "status-danger": { "$value": "{primitive.color.brick-300}" },
+      "status-danger-bg": { "$value": "{primitive.color.brick-950}" },
+      "series-1": { "$value": "{primitive.color.cvd-left-hand}" },
+      "series-2": { "$value": "{primitive.color.cvd-right-hand}" },
+      "series-3": { "$value": "{primitive.color.cvd-left-foot}" },
+      "series-4": { "$value": "{primitive.color.cvd-right-foot}" }
+    }
+  },
+  "component": {
+    "button": {
+      "primary-bg": { "$type": "color", "$value": "{semantic.color.accent-primary}" },
+      "primary-fg": { "$type": "color", "$value": "{semantic.color.accent-on-primary}" },
+      "radius": { "$type": "dimension", "$value": "{primitive.radius.sm}" }
+    },
+    "card": {
+      "bg": { "$type": "color", "$value": "{semantic.color.surface-raised}" },
+      "border": { "$type": "color", "$value": "{semantic.color.border-subtle}" },
+      "radius": { "$type": "dimension", "$value": "{primitive.radius.md}" }
+    },
+    "rig": {
+      "left-hand": { "$type": "color", "$value": "{semantic.color.series-1}" },
+      "right-hand": { "$type": "color", "$value": "{semantic.color.series-2}" },
+      "left-foot": { "$type": "color", "$value": "{semantic.color.series-3}" },
+      "right-foot": { "$type": "color", "$value": "{semantic.color.series-4}" }
+    }
+  }
+}

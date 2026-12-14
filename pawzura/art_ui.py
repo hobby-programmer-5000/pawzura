@@ -3,14 +3,15 @@ import time
 import threading
 from PySide6.QtCore import QThread, Signal, Qt, QUrl, QTimer
 from PySide6.QtGui import QDesktopServices, QPainter, QColor, QPen
-from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QFileDialog, QHBoxLayout, QLabel,
-                               QPlainTextEdit, QPushButton, QScrollArea, QVBoxLayout, QWidget, QLayout, QProgressBar, QSizePolicy)
+from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QFileDialog, QFrame, QHBoxLayout, QLabel,
+                               QPlainTextEdit, QPushButton, QScrollArea, QTabWidget, QVBoxLayout, QWidget, QLayout, QProgressBar, QSizePolicy)
 from .art_client import TIERS, catalog, generate_artwork, prepare_artwork, source_dir
 from .artwork import store_artwork, validate_png
 from .characters import GenerationError, MAX_PROMPT
 from .art_policy import review_error_info
 from .config import default_character, safe_character
 from .pet import CharacterPreview
+from .theme import apply_theme, make_card, make_collapsible, make_helper_label, make_section_title, set_status_kind, style_rich_links
 
 TEXT = {
     "en": {
@@ -416,42 +417,58 @@ class ArtworkDialog(QDialog):
         super().__init__(parent)
         self.t = TEXT.get(language, TEXT["en"])
         self.language = "ko" if language == "ko" else "en"
+        self.theme_name = parent.theme.currentData() if parent is not None and hasattr(parent, "theme") else "dark"
         self.worker = None
         from .character_library import root as library_root
         self.library_root = getattr(parent, "library_root", library_root())
         self.result_spec = None
         self.setWindowTitle(self.t["title"])
-        self.resize(820, 760)
-        self.setMinimumSize(680, 560)
+        self.resize(1020, 720)
+        self.setMinimumSize(880, 600)
+        apply_theme(self, self.theme_name)
         outer = QVBoxLayout(self)
-        scroll = QScrollArea()
-        scroll.setWidgetResizable(True)
-        body = QWidget()
-        layout = QVBoxLayout(body)
-        layout.setSizeConstraint(QLayout.SizeConstraint.SetMinAndMaxSize)
-        for text in (self.t["intro"], self.t["tier"]):
-            layout.addWidget(self.label(text))
+        outer.setContentsMargins(18, 14, 18, 14)
+        outer.setSpacing(10)
+
+        header = QLabel(self.t["title"])
+        header.setObjectName("setupTitle")
+        outer.addWidget(header)
+
+        workspace = QHBoxLayout()
+        workspace.setSpacing(14)
+
+        # Left pane: Prompt-First 2-Tab Studio (verbose license/setup tucked into collapsible disclosure)
+        self.workflow_tabs = QTabWidget()
+
+        # Tab 1: Prompt-First Artwork Generation
+        gen_page = QWidget()
+        gen_layout = QVBoxLayout(gen_page)
+        gen_layout.setContentsMargins(12, 12, 12, 12)
+        gen_layout.setSpacing(10)
+
+        # Compact 1-card Setup Bar (VRAM + License agree + Prepare)
+        setup_card, setup_layout = make_card()
+        tier_row = QHBoxLayout()
+        tier_row.setSpacing(8)
+        tier_row.addWidget(make_section_title(self.t["tier"]))
         self.tier = QComboBox()
         for value in TIERS:
             self.tier.addItem(f"{value} GB · {'SD 1.5' if value <= 4 else 'SDXL 1.0'}", value)
         self.tier.setCurrentIndex(max(0, self.tier.findData(tier)))
-        layout.addWidget(self.tier)
-        self.model_info = self.label("")
-        layout.addWidget(self.model_info)
-        self.license_info = self.label("")
-        self.license_info.setOpenExternalLinks(True)
-        layout.addWidget(self.license_info)
+        tier_row.addWidget(self.tier, 1)
+        setup_layout.addLayout(tier_row)
         self.agree = QCheckBox(self.t["agree"])
-        layout.addWidget(self.agree)
-        layout.addWidget(self.label(self.t["setup"]))
-        guide = QPushButton(self.t["guide"])
-        guide.clicked.connect(self.open_guide)
-        layout.addWidget(guide)
+        self.agree.setObjectName("emphasisCheck")
+        setup_layout.addWidget(self.agree)
         self.prepare = QPushButton(self.t["prepare"])
+        self.prepare.setObjectName("accentOutline")
         self.prepare.clicked.connect(lambda: self.start(False))
-        layout.addWidget(self.prepare)
-        layout.addWidget(self.label(self.t["prompt"]))
-        layout.addWidget(self.label(self.t["examples"]))
+        setup_layout.addWidget(self.prepare)
+        gen_layout.addWidget(setup_card)
+
+        # Main Prompt Card (Front & Center, immediately above the fold!)
+        prompt_card, prompt_layout = make_card()
+        prompt_layout.addWidget(make_section_title(self.t["prompt"]))
         self.example_choice = QComboBox()
         for label, key in (("example_astronomer", "example"),
                            ("example_courier", "courier_prompt"),
@@ -470,50 +487,92 @@ class ArtworkDialog(QDialog):
                            ("example_conductor", "conductor_prompt")):
             self.example_choice.addItem(self.t[label], key)
         example_row = QHBoxLayout()
+        example_row.setSpacing(8)
         example_row.addWidget(self.example_choice, 1)
         self.sample = QPushButton(self.t["sample"])
         self.sample.clicked.connect(self.insert_example)
         example_row.addWidget(self.sample)
-        layout.addLayout(example_row)
-        layout.addWidget(self.label(self.t["example_help"]))
+        prompt_layout.addLayout(example_row)
         self.description = QPlainTextEdit()
         self.description.setPlaceholderText(self.t["example"])
-        self.description.setFixedHeight(100)
-        layout.addWidget(self.description)
-        row = QHBoxLayout()
+        self.description.setFixedHeight(112)
+        prompt_layout.addWidget(self.description)
         self.generate = QPushButton(self.t["generate"])
         self.generate.setObjectName("primary")
         self.generate.clicked.connect(lambda: self.start(True))
-        row.addWidget(self.generate)
-        layout.addLayout(row)
-        self.preview = BitePreview(default_character())
-        self.preview.mouth_changed.connect(self.adjust_mouth)
-        layout.addWidget(self.preview, alignment=Qt.AlignmentFlag.AlignHCenter)
-        from .library_ui import TEXT as LIBRARY_TEXT
-        lt = LIBRARY_TEXT[self.language]
-        library_row = QHBoxLayout()
-        self.save_character_button = QPushButton(lt["save"])
-        self.save_character_button.clicked.connect(self.save_character_locally)
-        self.library_button = QPushButton(lt["open"])
-        self.library_button.clicked.connect(self.open_character_library)
-        library_row.addWidget(self.save_character_button)
-        library_row.addWidget(self.library_button)
-        layout.addLayout(library_row)
-        self.mouth_note = self.label(self.t["mouth"])
-        layout.addWidget(self.mouth_note)
+        prompt_layout.addWidget(self.generate)
+        gen_layout.addWidget(prompt_card)
+
+        # Collapsible Disclosure: full model/license/setup/limits fine print
+        info_box, info_layout = make_collapsible(
+            "모델 라이선스 · 설치 · 제한 안내" if self.language == "ko" else "Model license, setup & limits",
+            expanded=False,
+        )
+        info_layout.addWidget(make_helper_label(self.t["intro"]))
+        self.model_info = make_helper_label("")
+        info_layout.addWidget(self.model_info)
+        self.license_info = make_helper_label("", rich=True)
+        info_layout.addWidget(self.license_info)
+        guide = QPushButton(self.t["guide"])
+        guide.clicked.connect(self.open_guide)
+        info_layout.addWidget(guide, alignment=Qt.AlignmentFlag.AlignLeft)
+        info_layout.addWidget(make_helper_label(self.t["setup"]))
+        info_layout.addWidget(make_helper_label(self.t["example_help"]))
+        info_layout.addWidget(make_helper_label(self.t["limits"]))
+        gen_layout.addWidget(info_box)
+        gen_layout.addStretch()
+
+        gen_scroll = QScrollArea()
+        gen_scroll.setWidgetResizable(True)
+        gen_scroll.setFrameShape(QFrame.Shape.NoFrame)
+        gen_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        gen_scroll.setWidget(gen_page)
+        self.workflow_tabs.addTab(gen_scroll, "1. 그림 만들기" if self.language == "ko" else "1. Generate artwork")
+
+        # Tab 2: Clean 2D & 3D Motion Studio
+        motion_page = QWidget()
+        motion_layout = QVBoxLayout(motion_page)
+        motion_layout.setContentsMargins(12, 12, 12, 12)
+        motion_layout.setSpacing(10)
+
+        m2d_card, m2d_layout = make_card()
+        m2d_head = QHBoxLayout()
+        m2d_head.addWidget(make_section_title("2D 손발 움직임" if self.language == "ko" else "2D hand & foot motion"))
+        m2d_head.addStretch()
         self.motion_button = QPushButton(self.t["motion"])
+        self.motion_button.setObjectName("accentOutline")
         self.motion_button.clicked.connect(self.open_motion)
-        layout.addWidget(self.motion_button)
+        m2d_head.addWidget(self.motion_button)
+        m2d_layout.addLayout(m2d_head)
+        motion_layout.addWidget(m2d_card)
+
+        m3d_card, m3d_layout = make_card()
+        m3d_layout.addWidget(make_section_title("3D 움직임 · 8 GB CUDA" if self.language == "ko" else "3D motion · 8 GB CUDA"))
         self.extra_views = {}
-        layout.addWidget(self.label(self.t["motion_help"]))
-        layout.addWidget(self.label(self.t["motion_quality_label"]))
         self.motion_quality = QComboBox()
         self.motion_quality.addItem(self.t["motion_quality_standard"], "standard")
         self.motion_quality.addItem(self.t["motion_quality_high"], "high_multiview")
         self.motion_quality.addItem(self.t["motion_quality_sdxl"], "sdxl_multiview")
-        layout.addWidget(self.motion_quality)
-        layout.addWidget(self.label(self.t["motion_extra_label"]))
+        m3d_layout.addWidget(self.motion_quality)
+        m3d_actions = QHBoxLayout()
+        m3d_actions.setSpacing(8)
+        self.motion_3d = QPushButton(self.t["motion_3d"])
+        self.motion_3d.setObjectName("primary")
+        self.motion_3d.clicked.connect(self.start_motion)
+        m3d_actions.addWidget(self.motion_3d, 1)
+        self.motion_original = QPushButton(self.t["motion_original"])
+        self.motion_original.clicked.connect(self.restore_original)
+        m3d_actions.addWidget(self.motion_original)
+        m3d_layout.addLayout(m3d_actions)
+        motion_layout.addWidget(m3d_card)
+
+        extra_box, extra_layout = make_collapsible(
+            "추가 시점 PNG 및 상세 안내" if self.language == "ko" else "Extra angle PNGs & technical notes",
+            expanded=False,
+        )
+        extra_layout.addWidget(make_helper_label(self.t["motion_extra_label"]))
         extra_row = QHBoxLayout()
+        extra_row.setSpacing(6)
         self.extra_buttons = {}
         for angle_key, text_key in (("facing_left", "motion_extra_left"), ("facing_right", "motion_extra_right"), ("back", "motion_extra_back")):
             btn = QPushButton(self.t[text_key])
@@ -523,12 +582,30 @@ class ArtworkDialog(QDialog):
         self.extra_clear = QPushButton(self.t["motion_extra_clear"])
         self.extra_clear.clicked.connect(self.clear_extra_views)
         extra_row.addWidget(self.extra_clear)
-        layout.addLayout(extra_row)
-        self.extra_status = self.label("")
-        layout.addWidget(self.extra_status)
-        self.motion_3d = QPushButton(self.t["motion_3d"])
-        self.motion_3d.clicked.connect(self.start_motion)
-        layout.addWidget(self.motion_3d)
+        extra_layout.addLayout(extra_row)
+        self.extra_status = make_helper_label("")
+        extra_layout.addWidget(self.extra_status)
+        extra_layout.addWidget(make_helper_label(self.t["motion_help"]))
+        motion_layout.addWidget(extra_box)
+        motion_layout.addStretch()
+
+        motion_scroll = QScrollArea()
+        motion_scroll.setWidgetResizable(True)
+        motion_scroll.setFrameShape(QFrame.Shape.NoFrame)
+        motion_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        motion_scroll.setWidget(motion_page)
+        self.workflow_tabs.addTab(motion_scroll, "2. 2D·3D 움직임" if self.language == "ko" else "2. 2D / 3D motion")
+        workspace.addWidget(self.workflow_tabs, 1)
+
+        # Right sticky rail: Live Preview + Clip Selector + Library Actions (clean, zero overlap)
+        rail_card, rail_layout = make_card(object_name="previewFrame", margins=(14, 14, 14, 14), spacing=10)
+        rail_card.setFixedWidth(266)
+        rail_layout.addWidget(make_section_title("미리보기 및 보관함" if self.language == "ko" else "Live preview & library"))
+        self.preview = BitePreview(default_character())
+        self.preview.theme = self.theme_name
+        self.preview.setFixedSize(218, 218)
+        self.preview.mouth_changed.connect(self.adjust_mouth)
+        rail_layout.addWidget(self.preview, 0, Qt.AlignmentFlag.AlignHCenter)
         self.motion_view = QComboBox()
         for en, ko, clip in (("Front idle", "정면 대기", "idle_front"), ("Walk right", "오른쪽 걷기", "walk_right"),
                              ("Walk left", "왼쪽 걷기", "walk_left"), ("Turn right", "오른쪽 돌기", "turn_right"),
@@ -537,13 +614,21 @@ class ArtworkDialog(QDialog):
             self.motion_view.addItem(ko if self.language == "ko" else en, clip)
         self.motion_view.setAccessibleName(self.t["motion_view"])
         self.motion_view.currentIndexChanged.connect(self.preview_motion)
-        layout.addWidget(self.motion_view)
-        self.motion_original = QPushButton(self.t["motion_original"])
-        self.motion_original.clicked.connect(self.restore_original)
-        layout.addWidget(self.motion_original)
-        layout.addWidget(self.label(self.t["limits"]))
-        scroll.setWidget(body)
-        outer.addWidget(scroll, 1)
+        rail_layout.addWidget(self.motion_view)
+        self.mouth_note = make_helper_label(self.t["mouth"])
+        rail_layout.addWidget(self.mouth_note)
+        from .library_ui import TEXT as LIBRARY_TEXT
+        lt = LIBRARY_TEXT[self.language]
+        self.save_character_button = QPushButton(lt["save"])
+        self.save_character_button.clicked.connect(self.save_character_locally)
+        rail_layout.addWidget(self.save_character_button)
+        self.library_button = QPushButton(lt["open"])
+        self.library_button.clicked.connect(self.open_character_library)
+        rail_layout.addWidget(self.library_button)
+        rail_layout.addStretch()
+        workspace.addWidget(rail_card, 0)
+        outer.addLayout(workspace, 1)
+
         self.progress_panel = QWidget()
         self.progress_panel.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Maximum)
         progress_layout = QVBoxLayout(self.progress_panel)
@@ -551,13 +636,15 @@ class ArtworkDialog(QDialog):
         progress_layout.setSpacing(4)
         self.stage_label = self.label("")
         self.progress_bar = QProgressBar()
-        self.timing_label = self.label("")
-        self.wait_label = self.label("")
+        self.timing_label = make_helper_label("")
+        self.timing_label.setObjectName("monoHint")
+        self.wait_label = make_helper_label("")
         for control in (self.stage_label, self.progress_bar, self.timing_label, self.wait_label):
             progress_layout.addWidget(control)
         outer.addWidget(self.progress_panel)
         self.progress_panel.hide()
         self.cancel_motion = QPushButton(self.t["motion_cancel"])
+        self.cancel_motion.setObjectName("danger")
         self.cancel_motion.clicked.connect(self.cancel_preparation)
         self.cancel_motion.hide()
         outer.addWidget(self.cancel_motion)
@@ -566,16 +653,22 @@ class ArtworkDialog(QDialog):
         self.progress_timer.timeout.connect(self.update_timing)
         self.started_at = self.stage_started_at = self.last_report_at = None
         self.current_stage = None
-        self.status = self.label("")
+        self.status = QLabel("")
+        self.status.setObjectName("status")
+        self.status.setWordWrap(True)
+        set_status_kind(self.status, "neutral")
         outer.addWidget(self.status)
         footer = QHBoxLayout()
-        self.use = QPushButton(self.t["use"])
-        self.use.setEnabled(False)
-        self.use.clicked.connect(self.choose)
-        footer.addWidget(self.use)
+        footer.setSpacing(8)
+        footer.addStretch()
         close = QPushButton(self.t["close"])
         close.clicked.connect(self.reject)
         footer.addWidget(close)
+        self.use = QPushButton(self.t["use"])
+        self.use.setObjectName("primary")
+        self.use.setEnabled(False)
+        self.use.clicked.connect(self.choose)
+        footer.addWidget(self.use)
         outer.addLayout(footer)
         self.tier.currentIndexChanged.connect(self.refresh)
         self.agree.toggled.connect(self.controls)
@@ -603,7 +696,7 @@ class ArtworkDialog(QDialog):
         name, size, offload = TIERS[self.tier.currentData()]
         model = catalog()[name]
         self.model_info.setText(self.t["license"].format(**model, size=size, offload=offload))
-        self.license_info.setText(self.t["read"].format(url=model["license_url"]))
+        self.license_info.setText(style_rich_links(self.t["read"].format(url=model["license_url"]), self.theme_name))
         self.agree.setChecked(False)
         self.controls()
 
