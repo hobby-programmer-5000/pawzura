@@ -2,7 +2,7 @@
 
 **English** | [한국어](README.ko.md)
 
-A small SD desktop companion that walks across monitors above the Windows taskbar, reacts to hover/clicks and helps you stay focused with three guard modes—blacklist, whitelist and mixed. It jumps and bites before requesting a blocked app window to close.
+A small SD desktop companion that walks across monitors above the Windows taskbar, reacts to hover/clicks and helps you stay focused with [three guard modes](doc/en/GUARD-MODES.md)—blacklist, whitelist and mixed. It jumps and bites before requesting a blocked app window to close.
 
 Windows 10 (1809+) / Windows 11 · x64 · Python 3.12–3.15 · MIT · [![Antigravity](https://img.shields.io/badge/AI_Rigging-Antigravity-4285F4?logo=google&logoColor=white)](doc/en/CONTRIBUTORS.md) [![Codex](https://img.shields.io/badge/AI_Assistant-Codex-412991?logo=openai&logoColor=white)](doc/en/CONTRIBUTORS.md)
 
@@ -23,16 +23,6 @@ Windows 10 (1809+) / Windows 11 · x64 · Python 3.12–3.15 · MIT · [![Antigr
 The app starts in English (switch via **General → Language → 한국어 → Save settings**; source users can double-click **run.bat**). Unsigned builds may trigger **Windows SmartScreen**—verify the official download and checksum before choosing **More info → Run anyway** ([Launch help](doc/en/GETTING_STARTED.md)).
 
 **AI design needs Ollama running and enough free RAM/VRAM.** For Qwen traits: Character → **Copy command** → PowerShell → wait for `success` → Generate. For new GPU artwork: **Create original artwork…** → review the model license → **Prepare runtime and selected models**. [Artwork setup](doc/en/CREATIVE-ART.md) · [Qwen commands](doc/en/ADVANCED-MODELS.md). Default/random characters need no model.
-
-## Guard modes
-
-Choose a guard mode in **General** to control how the guardian decides what stays open:
-
-| Mode | Behaviour | Best for |
-| --- | --- | --- |
-| **Blacklist** (safest) | Only listed apps/sites are blocked; everything else runs freely. | Work sessions where you block a few known distractions. |
-| **Whitelist** | Only listed apps/sites are allowed; everything else is blocked. | Deep focus where you name the exact tools you need. |
-| **Mixed** (strictest) | Block list is always blocked, allow list is always allowed, everything else is blocked. | Maximum control with explicit rules for both sides. |
 
 ## Browser control is optional
 

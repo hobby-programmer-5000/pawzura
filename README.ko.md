@@ -2,7 +2,7 @@
 
 [English](README.md) | **한국어**
 
-Windows 작업표시줄 위에서 모니터를 오가며 걷고 커서·클릭에 반응하는 작은 SD 캐릭터 앱입니다. 블랙리스트·화이트리스트·혼합 세 가지 감시 모드로 집중을 돕고, 차단 대상 프로그램 창을 닫기 전에 점프해 깨무는 동작을 보여줍니다.
+Windows 작업표시줄 위에서 모니터를 오가며 걷고 커서·클릭에 반응하는 작은 SD 캐릭터 앱입니다. [블랙리스트·화이트리스트·혼합 세 가지 감시 모드](doc/ko/GUARD-MODES.md)로 집중을 돕고, 차단 대상 프로그램 창을 닫기 전에 점프해 깨무는 동작을 보여줍니다.
 
 Windows 10 (1809+) / Windows 11 · x64 · Python 3.12–3.15 · MIT · [![Antigravity](https://img.shields.io/badge/AI_Rigging-Antigravity-4285F4?logo=google&logoColor=white)](doc/ko/CONTRIBUTORS.md) [![Codex](https://img.shields.io/badge/AI_Assistant-Codex-412991?logo=openai&logoColor=white)](doc/ko/CONTRIBUTORS.md)
 
@@ -23,16 +23,6 @@ Windows 10 (1809+) / Windows 11 · x64 · Python 3.12–3.15 · MIT · [![Antigr
 앱 기본 언어는 영어입니다(**General → Language → 한국어 → Save settings**, 소스는 **run.bat**). 서명되지 않은 빌드라 **Windows SmartScreen**이 뜰 수 있으니 공식 다운로드·체크섬 확인 후 **추가 정보 → 실행**을 선택하세요([실행 안내](doc/ko/GETTING_STARTED.md)).
 
 **AI 설계에는 실행 중인 Ollama와 충분한 가용 RAM·VRAM이 필요합니다.** Qwen 도형: 캐릭터 → **명령 복사** → PowerShell → `success` 대기 → 생성. GPU 그림: **창작 그림 만들기…** → 모델 라이선스 확인 → **실행환경·선택 모델 준비**. [그림 준비](doc/ko/CREATIVE-ART.md) · [Qwen 명령](doc/ko/ADVANCED-MODELS.md). 기본·임의 캐릭터는 모델이 필요 없습니다.
-
-## 감시 모드
-
-**일반** 탭에서 감시 모드를 선택하면 지킴이가 어떤 기준으로 창을 열어 둘지 결정합니다.
-
-| 모드 | 동작 | 적합한 상황 |
-| --- | --- | --- |
-| **블랙리스트** (가장 안전) | 차단 목록에 있는 프로그램·사이트만 닫고, 나머지는 자유롭게 실행합니다. | 소수의 방해 요소만 차단하며 작업할 때. |
-| **화이트리스트** | 허용 목록에 있는 프로그램·사이트만 허용하고, 나머지는 모두 닫습니다. | 필요한 도구만 정확히 지정하여 집중할 때. |
-| **혼합** (가장 엄격) | 차단 목록은 무조건 차단, 허용 목록은 무조건 허용, 나머지도 모두 차단합니다. | 양쪽 모두 명시적으로 관리할 때. |
 
 ## 브라우저 제어는 선택 기능입니다
 
