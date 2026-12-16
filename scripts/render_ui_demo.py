@@ -1,4 +1,4 @@
-"""Render a sandboxed offscreen UI tour video of Pawzura 0.10.0; never touches live desktop or user settings.
+"""Render a sandboxed offscreen UI tour video of Pawzura 0.11; never touches live desktop or user settings.
 
 Uses QT_QPA_PLATFORM=offscreen and a disposable temporary Settings file with built-in
 defaults only. Never starts the focus guardian, bridge, native window closing, or
@@ -37,28 +37,34 @@ from pawzura.art_ui import ArtworkDialog
 from pawzura.config import Settings
 from pawzura.ui import SettingsDialog
 
-WIDTH, HEIGHT, FPS, DURATION = 1120, 700, 24, 16
+WIDTH, HEIGHT, FPS, DURATION = 1120, 700, 24, 20
 TOTAL_FRAMES = FPS * DURATION
 
 COPY = {
     "en": {
-        "badge": "0.10 UI TOUR",
-        "subtitle": "Minimal sidebar navigation, instant Light/Dark themes & faster dialogs.",
+        "badge": "0.11 UI TOUR",
+        "subtitle": "Guard modes, sidebar navigation, Light/Dark themes & faster dialogs.",
         "captions": [
             ("Left sidebar & zero-scroll General tab", "Essential focus controls upfront. Preview mode stays ON by default."),
+            ("Three guard modes for every workflow", "Blacklist is safest. Whitelist allows only listed apps. Mixed: strictest."),
             ("OKLCH Dark & Light themes", "WCAG AAA text contrast with crisp, calm surface hierarchy."),
-            ("Focused allowlists & progressive disclosure", "Live rule counts stay visible while advanced guides stay tucked away."),
+            ("Blocked apps appear in blacklist & mixed modes", "Block specific apps while keeping everything else running freely."),
+            ("Browser control with blocked & allowed sites", "Block specific sites. Slimjet, Brave, Arc, Opera and more supported."),
+            ("Progressive disclosure for address rules", "Live rule counts stay visible while advanced guides stay tucked away."),
             ("2-mode Character Studio", "Live direct traits with QPainter swatches, separated from local Qwen AI."),
             ("Prompt-first Creative Artwork Studio", "Prompt, 15 presets and Generate button right above the fold."),
             ("Dedicated 2D / 3D Motion workspace", "Sticky live preview alongside clean 2D rigging and 3D motion cards."),
         ],
     },
     "ko": {
-        "badge": "0.10 UI 투어",
-        "subtitle": "좌측 사이드바, 다크·라이트 테마, 단계적 공개로 깔끔하고 빨라진 설정 화면.",
+        "badge": "0.11 UI 투어",
+        "subtitle": "감시 모드, 좌측 사이드바, 다크·라이트 테마, 단계적 공개로 깔끔해진 설정 화면.",
         "captions": [
             ("좌측 사이드바 · 스크롤 없는 일반 탭", "핵심 집중 감시 옵션만 한눈에 정리하고, 미리보기 ON 기본값을 유지합니다."),
+            ("세 가지 감시 모드", "블랙리스트가 가장 안전합니다. 화이트리스트는 등록한 앱만 허용. 혼합은 나머지를 모두 차단합니다."),
             ("눈이 편한 OKLCH 다크·라이트 테마", "WCAG AAA 대비와 정돈된 카드 계층으로 장시간 보아도 편안합니다."),
+            ("차단 프로그램 목록: 블랙리스트·혼합 모드 전용", "특정 프로그램만 차단하고 나머지는 자유롭게 실행합니다."),
+            ("브라우저 제어: 차단·허용 사이트", "특정 사이트를 차단합니다. Slimjet, Brave, Arc, Opera 등을 지원합니다."),
             ("작업 영역 우선 · 접이식 상세 안내", "허용 개수 배지와 편집창에 집중하고, 상세 안내는 필요할 때만 펼쳐 봅니다."),
             ("2모드 캐릭터 스튜디오", "실시간 직접 꾸미기와 로컬 Qwen AI 탭을 깔끔하게 분리했습니다."),
             ("프롬프트 중심 창작 그림 스튜디오", "설명 입력, 예시 15종, 생성 버튼이 스크롤 없이 바로 보입니다."),
@@ -193,7 +199,7 @@ def _compose_frame(
     p.fillRect(0, 0, WIDTH, HEIGHT, bg)
 
     # Top presentation header
-    _draw_text(p, language, "Pawzura 0.10", 36, 14, 240, 34, 24, "#D6C5FA", bold=True)
+    _draw_text(p, language, "Pawzura 0.11", 36, 14, 240, 34, 24, "#D6C5FA", bold=True)
     _draw_text(p, language, c["subtitle"], 212, 17, 710, 30, 14, "#A7B0C6")
     p.setPen(QPen(QColor("#434663"), 1))
     p.setBrush(QColor("#24253A"))
@@ -245,7 +251,6 @@ def render(language: str, output_dir: Path) -> dict:
     with tempfile.TemporaryDirectory(prefix="pawzura-ui-demo-") as tmp_dir:
         tmp = Path(tmp_dir)
 
-        # Build isolated dark & light SettingsDialogs (disposable settings files only)
         s_dark = Settings(tmp / "dark.json")
         s_dark.save({"language": language, "theme": "dark"})
         dlg_dark = SettingsDialog(s_dark)
@@ -262,7 +267,6 @@ def render(language: str, output_dir: Path) -> dict:
         art.resize(1020, 660)
         art.show()
 
-        # Capture deterministic milestone states + target coordinates
         shots: dict[str, QImage] = {}
         pts: dict[str, tuple[float, float]] = {}
 
@@ -270,27 +274,35 @@ def render(language: str, output_dir: Path) -> dict:
         dlg_dark.tabs.setCurrentIndex(0)
         shots["gen_off"] = _grab_image(dlg_dark, app)
         pts["guard"] = _widget_center_in_stage(dlg_dark.guard, dlg_dark, stage)
+        pts["guard_mode"] = _widget_center_in_stage(dlg_dark.guard_mode, dlg_dark, stage)
         pts["theme"] = _widget_center_in_stage(dlg_dark.theme, dlg_dark, stage)
         pts["nav_apps"] = _widget_center_in_stage(dlg_dark.nav_buttons[1], dlg_dark, stage)
         pts["nav_browsers"] = _widget_center_in_stage(dlg_dark.nav_buttons[2], dlg_dark, stage)
         pts["nav_char"] = _widget_center_in_stage(dlg_dark.nav_buttons[3], dlg_dark, stage)
 
-        # State 1: General tab dark, guardian ON (Preview ON)
+        # State 1: General tab dark, guardian ON
         dlg_dark.guard.setChecked(True)
         shots["gen_on"] = _grab_image(dlg_dark, app)
 
-        # State 2: General tab light, guardian ON (Preview ON)
+        # State 2: General tab dark, blacklist mode selected
+        dlg_dark.guard_mode.setCurrentIndex(0)  # blacklist
+        shots["gen_blacklist"] = _grab_image(dlg_dark, app)
+
+        # State 3: General tab light
         dlg_light.tabs.setCurrentIndex(0)
         shots["gen_light"] = _grab_image(dlg_light, app)
 
-        # State 3: Applications tab dark
+        # State 4: Apps tab dark, blacklist mode (blocked apps visible)
         dlg_dark.tabs.setCurrentIndex(1)
-        shots["apps"] = _grab_image(dlg_dark, app)
+        dlg_dark.blocked_apps.setPlainText("breakarcade.exe\nidlegame.exe\nsocialhub.exe")
+        shots["apps_blacklist"] = _grab_image(dlg_dark, app)
 
-        # State 4: Browsers tab dark (collapsed -> expanded rule guide)
+        # State 5: Browsers tab dark (blocked sites visible in blacklist mode)
         dlg_dark.tabs.setCurrentIndex(2)
-        shots["browsers_closed"] = _grab_image(dlg_dark, app)
-        # Find second collapsible toggle in Browsers tab (Address rule guide)
+        dlg_dark.blocked_sites.setPlainText("break.example\nidle.example\nsocial.example")
+        shots["browsers"] = _grab_image(dlg_dark, app)
+
+        # State 6: Browsers tab, rule guide expanded
         browser_toggles = [
             btn for btn in dlg_dark.tabs.widget(2).findChildren(QPushButton)
             if btn.objectName() == "disclosureToggle"
@@ -300,7 +312,7 @@ def render(language: str, output_dir: Path) -> dict:
         rule_toggle.setChecked(True)
         shots["browsers_open"] = _grab_image(dlg_dark, app)
 
-        # State 5: Character tab — Direct traits (default -> custom vibrant teal/gold)
+        # State 7: Character tab — Direct traits
         dlg_dark.tabs.setCurrentIndex(3)
         dlg_dark.char_mode_tabs.setCurrentIndex(0)
         shots["char_default"] = _grab_image(dlg_dark, app)
@@ -314,11 +326,11 @@ def render(language: str, output_dir: Path) -> dict:
         dlg_dark.apply_custom_options()
         shots["char_custom"] = _grab_image(dlg_dark, app)
 
-        # State 6: Character tab — AI description (Qwen)
+        # State 8: Character tab — AI description (Qwen)
         dlg_dark.char_mode_tabs.setCurrentIndex(1)
         shots["char_ai"] = _grab_image(dlg_dark, app)
 
-        # State 7: ArtworkDialog Tab 1 (Prompt-First)
+        # State 9: ArtworkDialog Tab 1 (Prompt-First)
         art.workflow_tabs.setCurrentIndex(0)
         shots["art_gen"] = _grab_image(art, app)
         tab_bar = art.workflow_tabs.tabBar()
@@ -330,7 +342,7 @@ def render(language: str, output_dir: Path) -> dict:
         pts["art_tab2"] = (art_ox + tb_pt.x() * art_scale, art_oy + tb_pt.y() * art_scale)
         pts["art_prompt"] = _widget_center_in_stage(art.description, art, stage)
 
-        # State 8: ArtworkDialog Tab 2 (2D / 3D motion)
+        # State 10: ArtworkDialog Tab 2 (2D / 3D motion)
         art.workflow_tabs.setCurrentIndex(1)
         shots["art_motion"] = _grab_image(art, app)
 
@@ -338,38 +350,38 @@ def render(language: str, output_dir: Path) -> dict:
         dlg_light.close()
         dlg_dark.close()
 
-    # Timeline milestones: (start_sec, shot_key, caption_idx, fade_duration)
     timeline = [
-        (0.0, "gen_off", 0, 0.0),
-        (1.3, "gen_on", 0, 0.25),
-        (3.2, "gen_light", 1, 0.35),
-        (5.6, "apps", 2, 0.30),
-        (7.0, "browsers_closed", 2, 0.25),
-        (7.9, "browsers_open", 2, 0.20),
-        (8.8, "char_default", 3, 0.30),
-        (9.8, "char_custom", 3, 0.25),
-        (10.8, "char_ai", 3, 0.25),
-        (11.8, "art_gen", 4, 0.35),
-        (14.0, "art_motion", 5, 0.30),
+        (0.0,  "gen_off",        0, 0.0),
+        (1.3,  "gen_on",         0, 0.25),
+        (3.0,  "gen_blacklist",   1, 0.30),
+        (5.0,  "gen_light",      2, 0.35),
+        (7.2,  "apps_blacklist",  3, 0.30),
+        (9.0,  "browsers",       4, 0.25),
+        (10.2, "browsers_open",   5, 0.20),
+        (11.4, "char_default",    6, 0.30),
+        (12.4, "char_custom",     6, 0.25),
+        (13.4, "char_ai",         6, 0.25),
+        (14.6, "art_gen",         7, 0.35),
+        (17.5, "art_motion",      8, 0.30),
     ]
 
-    # Cursor keyframes: (sec, x, y, click_at_sec_or_none)
     waypoints = [
-        (0.0, 560.0, 340.0),
+        (0.0,  560.0, 340.0),
         (1.25, pts["guard"][0], pts["guard"][1]),
-        (3.15, pts["theme"][0], pts["theme"][1]),
-        (4.8, pts["theme"][0] + 40, pts["theme"][1] + 24),
-        (5.55, pts["nav_apps"][0], pts["nav_apps"][1]),
-        (6.95, pts["nav_browsers"][0], pts["nav_browsers"][1]),
-        (7.85, pts["rule_toggle"][0], pts["rule_toggle"][1]),
-        (8.75, pts["nav_char"][0], pts["nav_char"][1]),
-        (9.75, pts["color_body"][0], pts["color_body"][1]),
-        (10.75, pts["ai_tab"][0], pts["ai_tab"][1]),
-        (12.2, pts["art_prompt"][0], pts["art_prompt"][1]),
-        (13.95, pts["art_tab2"][0], pts["art_tab2"][1]),
-        (16.0, pts["art_tab2"][0] + 90, pts["art_tab2"][1] + 130),
+        (2.95, pts["guard_mode"][0], pts["guard_mode"][1]),
+        (4.95, pts["theme"][0], pts["theme"][1]),
+        (5.8,  pts["theme"][0] + 40, pts["theme"][1] + 24),
+        (7.15, pts["nav_apps"][0], pts["nav_apps"][1]),
+        (8.95, pts["nav_browsers"][0], pts["nav_browsers"][1]),
+        (10.15, pts["rule_toggle"][0], pts["rule_toggle"][1]),
+        (11.35, pts["nav_char"][0], pts["nav_char"][1]),
+        (12.35, pts["color_body"][0], pts["color_body"][1]),
+        (13.35, pts["ai_tab"][0], pts["ai_tab"][1]),
+        (15.0,  pts["art_prompt"][0], pts["art_prompt"][1]),
+        (17.45, pts["art_tab2"][0], pts["art_tab2"][1]),
+        (20.0,  pts["art_tab2"][0] + 90, pts["art_tab2"][1] + 130),
     ]
-    clicks = [1.28, 3.18, 5.58, 6.98, 7.88, 8.78, 9.78, 10.78, 13.98]
+    clicks = [1.28, 2.98, 4.98, 7.18, 8.98, 10.18, 11.38, 12.38, 13.38, 17.48]
 
     def _cursor_at(t: float) -> tuple[float, float]:
         for i in range(len(waypoints) - 1):
