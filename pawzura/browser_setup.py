@@ -19,7 +19,7 @@ from .theme import apply_theme, make_card, make_helper_label, set_status_kind
 
 FILES = ("manifest.json", "background.js", "options.html", "options.js", "options-i18n.js", "options.css")
 MANAGERS = {name: f"{name}://extensions" for name in BROWSERS}
-MANAGERS.update(edge="edge://extensions", firefox="about:debugging#/runtime/this-firefox", zen="about:debugging#/runtime/this-firefox", arc="chrome://extensions")
+MANAGERS.update(edge="edge://extensions", firefox="about:debugging#/runtime/this-firefox", zen="about:debugging#/runtime/this-firefox", arc="chrome://extensions", slimjet="chrome://extensions")
 FIREFOX = {"firefox", "zen"}
 
 
@@ -79,6 +79,7 @@ def find_browser(browser: str) -> Path | None:
         "chrome": "Google/Chrome/Application/chrome.exe", "edge": "Microsoft/Edge/Application/msedge.exe",
         "brave": "BraveSoftware/Brave-Browser/Application/brave.exe", "firefox": "Mozilla Firefox/firefox.exe",
         "vivaldi": "Vivaldi/Application/vivaldi.exe", "opera": "Programs/Opera/opera.exe", "zen": "Zen Browser/zen.exe",
+        "slimjet": "Slimjet/slimjet.exe",
     }.get(browser)
     if relative:
         for variable in ("PROGRAMFILES", "PROGRAMFILES(X86)", "LOCALAPPDATA"):

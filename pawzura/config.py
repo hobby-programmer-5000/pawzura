@@ -12,22 +12,23 @@ DEFAULT_APPS = [
     "spotify.exe", "whatsapp.exe", "code.exe", "docker desktop.exe", "docker.exe",
     "powershell.exe", "pwsh.exe", "windowsterminal.exe", "cmd.exe", "conhost.exe",
     "ollama.exe", "ollama app.exe", "chrome.exe", "msedge.exe", "firefox.exe",
-    "brave.exe", "opera.exe", "vivaldi.exe", "arc.exe", "zen.exe",
+    "brave.exe", "opera.exe", "vivaldi.exe", "arc.exe", "zen.exe", "slimjet.exe",
     "codex.exe", "chatgpt.exe", "claude.exe", "antigravity.exe", "pawzura.exe", "msedgewebview2.exe",
     "python.exe", "pythonw.exe", "py.exe", "explorer.exe", "applicationframehost.exe",
     "searchhost.exe", "startmenuexperiencehost.exe", "shellexperiencehost.exe",
     "systemsettings.exe", "taskmgr.exe", "lockapp.exe", "credentialuibroker.exe",
     "securityhealthsystray.exe", "textinputhost.exe", "runtimebroker.exe",
 ]
-BROWSERS = ["chrome", "edge", "firefox", "brave", "opera", "vivaldi", "arc", "zen"]
+BROWSERS = ["chrome", "edge", "firefox", "brave", "opera", "vivaldi", "arc", "zen", "slimjet"]
 BROWSER_EXECUTABLES = {
     "chrome.exe": "chrome", "msedge.exe": "edge", "firefox.exe": "firefox",
     "brave.exe": "brave", "opera.exe": "opera", "vivaldi.exe": "vivaldi",
-    "arc.exe": "arc", "zen.exe": "zen",
+    "arc.exe": "arc", "zen.exe": "zen", "slimjet.exe": "slimjet",
 }
 # Display/product names may differ from the actual executable in packaged apps.
 APP_ALIASES = ({"codex.exe", "chatgpt.exe"},)
 # Rendering/driver/session helpers are never application-guardian targets.
+GUARD_MODES = ("whitelist", "blacklist", "mixed")
 PROTECTED_HELPERS = frozenset({
     "nvidia overlay.exe", "nvidia share.exe", "nvidia app.exe", "nvcontainer.exe", "nvdisplay.container.exe",
     "amdow.exe", "radeonsoftware.exe", "amdrsserv.exe", "amdrssrcext.exe",
@@ -91,19 +92,23 @@ def safe_character(raw) -> dict:
 
 
 def profile_lists(data: dict) -> dict:
-    """Only allowlists belong to a profile, never credentials or guardian state."""
-    return copy.deepcopy({"allowed_apps": data["allowed_apps"], "browsers": data["browsers"]})
+    """Only app/site lists belong to a profile, never credentials or guardian state."""
+    return copy.deepcopy({"allowed_apps": data["allowed_apps"], "blocked_apps": data["blocked_apps"], "browsers": data["browsers"]})
 
 
 def prepare_browser_lists(browsers: dict):
     if not isinstance(browsers, dict):
         raise ValueError("Invalid browser lists")
     for browser in BROWSERS:
-        entry = browsers.setdefault(browser, {"enabled": False, "allowed_sites": []})
+        entry = browsers.setdefault(browser, {"enabled": False, "allowed_sites": [], "blocked_sites": []})
         if (not isinstance(entry, dict) or not isinstance(entry.get("enabled"), bool)
                 or not isinstance(entry.get("allowed_sites"), list)
                 or not all(isinstance(rule, str) for rule in entry["allowed_sites"])):
             raise ValueError("Invalid profile site rules")
+        blocked = entry.get("blocked_sites", [])
+        if not isinstance(blocked, list) or not all(isinstance(rule, str) for rule in blocked):
+            raise ValueError("Invalid profile blocked-site rules")
+        entry.setdefault("blocked_sites", [])
         if not isinstance(entry.get("allow_settings_pages", True), bool):
             raise ValueError("Invalid browser settings-page option")
         entry.setdefault("allow_settings_pages", True)
@@ -120,6 +125,10 @@ def prepare_profiles(data: dict):
             raise ValueError("Invalid profile name or lists")
         if not isinstance(profile.get("allowed_apps"), list) or not all(isinstance(app, str) for app in profile["allowed_apps"]):
             raise ValueError("Invalid profile applications")
+        blocked = profile.get("blocked_apps", [])
+        if not isinstance(blocked, list) or not all(isinstance(app, str) for app in blocked):
+            raise ValueError("Invalid profile blocked applications")
+        profile.setdefault("blocked_apps", [])
         prepare_browser_lists(profile.get("browsers"))
     if not active.strip() or len(active) > 64 or (profiles and active not in profiles):
         raise ValueError("Invalid active profile")
@@ -142,9 +151,10 @@ def defaults() -> dict:
         "guard_enabled": False, "preview_only": True, "pet_visible": True, "walk_direction": "right",
         "walk_behind_windows": True,
         "pet_pinned": False, "pet_position": None,
+        "guard_mode": "whitelist",
         "application_control_enabled": True, "browser_control_enabled": False,
-        "allowed_apps": DEFAULT_APPS.copy(), "startup_apps": [],
-        "browsers": {name: {"enabled": False, "allowed_sites": [], "allow_settings_pages": True} for name in BROWSERS},
+        "allowed_apps": DEFAULT_APPS.copy(), "blocked_apps": [], "startup_apps": [],
+        "browsers": {name: {"enabled": False, "allowed_sites": [], "blocked_sites": [], "allow_settings_pages": True} for name in BROWSERS},
         "bridge_token": secrets.token_urlsafe(32), "bridge_port": 47831,
         "character": default_character(),
         "character_history": [],
@@ -165,11 +175,18 @@ class Settings:
                 self.data.update(saved)
                 if not isinstance(self.data["allowed_apps"], list) or not isinstance(self.data["browsers"], dict):
                     raise ValueError("Invalid allowlist")
+                if self.data.get("guard_mode") not in GUARD_MODES:
+                    self.data["guard_mode"] = "whitelist"
+                if not isinstance(self.data.get("blocked_apps"), list):
+                    self.data["blocked_apps"] = []
                 for name in BROWSERS:
-                    self.data["browsers"].setdefault(name, {"enabled": False, "allowed_sites": []})
+                    entry = self.data["browsers"].setdefault(name, {"enabled": False, "allowed_sites": []})
+                    if isinstance(entry, dict) and not isinstance(entry.get("blocked_sites"), list):
+                        entry["blocked_sites"] = []
                 if "browser_control_enabled" not in saved:
                     self.data["browser_control_enabled"] = any(entry.get("enabled", False) for entry in self.data["browsers"].values())
                 self.data["allowed_apps"] = expand_app_aliases(self.data["allowed_apps"])
+                self.data["blocked_apps"] = expand_app_aliases(self.data["blocked_apps"])
             except (ValueError, TypeError, KeyError) as error:
                 # Never silently replace a damaged allowlist and begin closing windows.
                 raise ValueError(f"Cannot load {self.path}: {error}") from error
@@ -229,7 +246,10 @@ class Settings:
                 raise ValueError("Choose a supported VRAM guide")
             if candidate.get("designer_model") not in models_for_vram(candidate["vram_tier"], candidate["advanced_models"]):
                 raise ValueError("Choose a model available for this VRAM guide")
+            if candidate.get("guard_mode") not in GUARD_MODES:
+                raise ValueError("Choose whitelist, blacklist or mixed guard mode")
             candidate["allowed_apps"] = expand_app_aliases(candidate["allowed_apps"])
+            candidate["blocked_apps"] = expand_app_aliases(candidate.get("blocked_apps") or [])
             candidate["character"] = safe_character(candidate["character"])
             if (validate_changed_artwork and candidate["character"].get("kind") == "artwork"
                     and candidate["character"] != self.data["character"]):

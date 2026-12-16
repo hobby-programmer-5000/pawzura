@@ -27,6 +27,7 @@ BROWSER_SETTINGS_PAGES = {
     "vivaldi": ("vivaldi://settings", "chrome://settings"),
     "arc": ("chrome://settings",),
     "zen": ("about:preferences",),
+    "slimjet": ("chrome://settings",),
 }
 
 
@@ -61,11 +62,22 @@ def _expanded_app_set(allowed: tuple[str, ...], startup: tuple[str, ...]) -> fro
     return frozenset(expand_app_aliases(list(allowed) + list(startup)))
 
 
+@lru_cache(maxsize=256)
+def _expanded_blocked_set(blocked: tuple[str, ...]) -> frozenset[str]:
+    return frozenset(expand_app_aliases(list(blocked)))
+
+
 def allowed_app(executable: str, config: dict) -> bool:
     norm = normalize_app(executable)
-    # Browser windows are NEVER controlled by the native app guardian.
     if norm in BROWSER_EXECUTABLES or norm in PROTECTED_HELPERS:
         return True
+    mode = config.get("guard_mode", "whitelist")
+    if mode == "blacklist":
+        return norm not in _expanded_blocked_set(tuple(config.get("blocked_apps", ())))
+    if mode == "mixed":
+        if norm in _expanded_blocked_set(tuple(config.get("blocked_apps", ()))):
+            return False
+        return norm in _expanded_app_set(tuple(config["allowed_apps"]), tuple(config.get("startup_apps", ())))
     return norm in _expanded_app_set(tuple(config["allowed_apps"]), tuple(config.get("startup_apps", ())))
 
 
@@ -261,6 +273,47 @@ def allowed_url(url: str, rules: list[str], *, browser: str | None = None, allow
     except (ValueError, UnicodeError, TypeError):
         return False
     return False
+
+
+def blocked_url(url: str, rules: list[str]) -> bool:
+    try:
+        parsed, host, port, _ = _split(url)
+        str_rules = tuple(r for r in rules if isinstance(r, str))
+        if not str_rules:
+            return False
+        has_loopback, exact_map, wild_map = _compile_rule_set(str_rules)
+        if host == LOOPBACK_RULE and has_loopback and url.lower().startswith(("http://", "https://")):
+            return True
+        parsed_path_box = [None]
+        actual_query_box = [None]
+        for compiled in exact_map.get((parsed.scheme, host, port), ()):
+            if _match_compiled_rule(compiled, parsed, parsed_path_box, actual_query_box):
+                return True
+        for compiled in wild_map.get((parsed.scheme, port), ()):
+            if host.endswith("." + compiled[1]) and _match_compiled_rule(compiled, parsed, parsed_path_box, actual_query_box):
+                return True
+    except (ValueError, UnicodeError, TypeError):
+        pass
+    return False
+
+
+def should_allow_url(url: str, mode: str, allowed_sites: list[str], blocked_sites: list[str],
+                     *, browser: str | None = None, allow_settings: bool = False) -> bool:
+    if mode == "blacklist":
+        if allow_settings is True and allowed_settings_page(url, browser):
+            return True
+        if url.split("#", 1)[0].split("?", 1)[0].rstrip("/") in INTERNAL_PAGES:
+            return True
+        return not blocked_url(url, blocked_sites)
+    if mode == "mixed":
+        if allow_settings is True and allowed_settings_page(url, browser):
+            return True
+        if url.split("#", 1)[0].split("?", 1)[0].rstrip("/") in INTERNAL_PAGES:
+            return True
+        if blocked_url(url, blocked_sites):
+            return False
+        return allowed_url(url, allowed_sites, browser=browser, allow_settings=allow_settings)
+    return allowed_url(url, allowed_sites, browser=browser, allow_settings=allow_settings)
 
 
 def address_rules(value: str, include_subdomains: bool = False) -> list[str]:

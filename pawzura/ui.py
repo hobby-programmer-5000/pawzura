@@ -132,6 +132,14 @@ TEXT = {
         "details_model": "모델 선택 및 Ollama 명령", "details_advanced": "지원 모델 목록 및 주의사항",
         "apps_short": "한 줄에 .exe 파일명 하나씩 입력 (Windows·시스템 창은 항상 보호)",
         "tab_traits": "직접 꾸미기", "tab_ai": "AI 설명 생성 (Qwen)",
+        "guard_mode": "감시 모드", "mode_whitelist": "화이트리스트 — 등록한 프로그램만 허용",
+        "mode_blacklist": "블랙리스트 (권장) — 등록한 프로그램만 차단",
+        "mode_mixed": "혼합 — 허용·차단 모두 지정, 나머지 차단 (가장 엄격)",
+        "guard_mode_help": "블랙리스트는 작업 중 중요한 프로세스가 꺼지지 않아 가장 안전합니다. 화이트리스트는 등록한 프로그램만 허용합니다. 혼합은 차단 목록을 무조건 차단하고 허용 목록만 허용하며 등록되지 않은 프로그램도 차단합니다.",
+        "sec_blocked_apps": "차단 프로그램 목록", "sec_allowed_apps": "허용 프로그램 목록",
+        "blocked_apps_short": "차단할 .exe 파일명을 한 줄에 하나씩 입력",
+        "sec_blocked_sites": "차단 사이트 목록", "sec_allowed_sites": "허용 사이트 목록",
+        "blocked_sites_placeholder": "차단할 주소를 한 줄에 하나씩 입력",
     },
     "en": {
         "subtitle": "A little companion for a more focused desktop",
@@ -233,6 +241,14 @@ TEXT = {
         "details_model": "Model selector & Ollama command", "details_advanced": "Supported tiers & notes",
         "apps_short": "One .exe filename per line (Windows & system windows are always protected)",
         "tab_traits": "Direct traits", "tab_ai": "AI description (Qwen)",
+        "guard_mode": "Guard mode", "mode_whitelist": "Whitelist — allow only listed apps",
+        "mode_blacklist": "Blacklist (recommended) — block only listed apps",
+        "mode_mixed": "Mixed — allow and block lists, rest blocked (strictest)",
+        "guard_mode_help": "Blacklist is safest for work: only listed apps are blocked, everything else runs freely. Whitelist allows only listed apps. Mixed always blocks blocklisted items, allows only allowlisted items, and blocks everything else.",
+        "sec_blocked_apps": "Blocked applications", "sec_allowed_apps": "Allowed applications",
+        "blocked_apps_short": "One .exe filename per line to block",
+        "sec_blocked_sites": "Blocked websites", "sec_allowed_sites": "Allowed websites",
+        "blocked_sites_placeholder": "Enter one blocked address per line",
     },
 }
 
@@ -515,7 +531,11 @@ class SettingsDialog(QDialog):
         apps = sorted({normalize_app(line) for line in self.apps.toPlainText().splitlines() if line.strip()})
         if any(not app.endswith(".exe") for app in apps):
             raise ValueError(self.t["bad_exe"])
+        blocked = sorted({normalize_app(line) for line in self.blocked_apps.toPlainText().splitlines() if line.strip()})
+        if any(not app.endswith(".exe") for app in blocked):
+            raise ValueError(self.t["bad_exe"])
         self.config["allowed_apps"] = apps
+        self.config["blocked_apps"] = blocked
         self.config["profiles"][self.config["active_profile"]] = profile_lists(self.config)
 
     def refresh_profiles(self):
@@ -529,6 +549,7 @@ class SettingsDialog(QDialog):
         self.config.update(copy.deepcopy(self.config["profiles"][name]))
         self.config["active_profile"] = name
         self.apps.setPlainText("\n".join(self.config["allowed_apps"]))
+        self.blocked_apps.setPlainText("\n".join(self.config.get("blocked_apps", [])))
         self.load_browser()
         self.refresh_profiles()
 
@@ -635,6 +656,20 @@ class SettingsDialog(QDialog):
         ):
             widget.setChecked(self.config[key])
             guard_layout.addWidget(widget)
+        mode_row = QHBoxLayout()
+        mode_row.setSpacing(8)
+        mode_label = QLabel(self.t["guard_mode"])
+        mode_label.setObjectName("helper")
+        mode_row.addWidget(mode_label)
+        self.guard_mode = QComboBox()
+        self.guard_mode.addItem(self.t["mode_blacklist"], "blacklist")
+        self.guard_mode.addItem(self.t["mode_whitelist"], "whitelist")
+        self.guard_mode.addItem(self.t["mode_mixed"], "mixed")
+        self.guard_mode.setCurrentIndex(max(0, self.guard_mode.findData(self.config.get("guard_mode", "whitelist"))))
+        self.guard_mode.setToolTip(self.t["guard_mode_help"])
+        self.guard_mode.currentIndexChanged.connect(self.on_guard_mode_changed)
+        mode_row.addWidget(self.guard_mode, 1)
+        guard_layout.addLayout(mode_row)
         self.guard.toggled.connect(self.refresh_guard_pill)
         self.preview.toggled.connect(self.refresh_guard_pill)
         layout.addWidget(guard_card)
@@ -709,6 +744,36 @@ class SettingsDialog(QDialog):
             for key in self.color_swatches:
                 self.update_color_swatch(key)
 
+    def on_guard_mode_changed(self):
+        self.refresh_mode_visibility()
+
+    def refresh_mode_visibility(self):
+        mode = self.guard_mode.currentData() if hasattr(self, "guard_mode") else "whitelist"
+        if hasattr(self, "apps"):
+            show_allowed = mode in ("whitelist", "mixed")
+            self.apps.setVisible(show_allowed)
+            if hasattr(self, "apps_section_title"):
+                self.apps_section_title.setVisible(show_allowed)
+            if hasattr(self, "apps_short_label"):
+                self.apps_short_label.setVisible(show_allowed)
+        if hasattr(self, "blocked_apps"):
+            show_blocked = mode in ("blacklist", "mixed")
+            self.blocked_apps.setVisible(show_blocked)
+            if hasattr(self, "blocked_apps_section_title"):
+                self.blocked_apps_section_title.setVisible(show_blocked)
+            if hasattr(self, "blocked_apps_short_label"):
+                self.blocked_apps_short_label.setVisible(show_blocked)
+        if hasattr(self, "sites"):
+            show_allowed_sites = mode in ("whitelist", "mixed")
+            self.sites.setVisible(show_allowed_sites)
+            if hasattr(self, "sites_card"):
+                self.sites_card.setVisible(show_allowed_sites)
+        if hasattr(self, "blocked_sites"):
+            show_blocked_sites = mode in ("blacklist", "mixed")
+            self.blocked_sites.setVisible(show_blocked_sites)
+            if hasattr(self, "blocked_sites_card"):
+                self.blocked_sites_card.setVisible(show_blocked_sites)
+
     def refresh_apps_count(self):
         if hasattr(self, "apps_count_pill"):
             count = sum(1 for line in self.apps.toPlainText().splitlines() if line.strip())
@@ -732,13 +797,29 @@ class SettingsDialog(QDialog):
         head.addWidget(browse)
         head.addWidget(running)
         layout.addLayout(head)
-        layout.addWidget(make_helper_label(self.t["apps_short"]))
+
+        self.apps_section_title = make_section_title(self.t["sec_allowed_apps"])
+        layout.addWidget(self.apps_section_title)
+        self.apps_short_label = make_helper_label(self.t["apps_short"])
+        layout.addWidget(self.apps_short_label)
 
         self.apps = QPlainTextEdit("\n".join(self.config["allowed_apps"]))
         self.apps.setObjectName("monoField")
-        self.apps.setMinimumHeight(240)
+        self.apps.setMinimumHeight(180)
         self.apps.textChanged.connect(self.refresh_apps_count)
         layout.addWidget(self.apps, 1)
+
+        self.blocked_apps_section_title = make_section_title(self.t["sec_blocked_apps"])
+        layout.addWidget(self.blocked_apps_section_title)
+        self.blocked_apps_short_label = make_helper_label(self.t["blocked_apps_short"])
+        layout.addWidget(self.blocked_apps_short_label)
+
+        self.blocked_apps = QPlainTextEdit("\n".join(self.config.get("blocked_apps", [])))
+        self.blocked_apps.setObjectName("monoField")
+        self.blocked_apps.setMinimumHeight(180)
+        layout.addWidget(self.blocked_apps, 1)
+
+        self.refresh_mode_visibility()
 
         startup_box, startup_layout = make_collapsible(self.t["sec_startup"], expanded=False)
         scan = QPushButton(self.t["startup_scan"])
@@ -805,10 +886,10 @@ class SettingsDialog(QDialog):
         control_layout.addLayout(row)
         layout.addWidget(control_card)
 
-        # Focused Allowed Websites Card
-        sites_card, sites_layout = make_card()
+        # Allowed Websites Card
+        self.sites_card, sites_layout = make_card()
         sites_head = QHBoxLayout()
-        sites_head.addWidget(make_section_title(self.t["sec_browser_sites"]))
+        sites_head.addWidget(make_section_title(self.t["sec_allowed_sites"]))
         sites_head.addStretch()
         self.sites_count_pill = QLabel()
         self.sites_count_pill.setObjectName("pill")
@@ -836,7 +917,17 @@ class SettingsDialog(QDialog):
         self.sites.setPlaceholderText("https://console.example.com\nexample.com/*\n*.example.com\n127.0.0.1")
         self.sites.textChanged.connect(self.refresh_sites_count)
         sites_layout.addWidget(self.sites, 1)
-        layout.addWidget(sites_card, 1)
+        layout.addWidget(self.sites_card, 1)
+
+        # Blocked Websites Card
+        self.blocked_sites_card, blocked_sites_layout = make_card()
+        blocked_sites_layout.addWidget(make_section_title(self.t["sec_blocked_sites"]))
+        self.blocked_sites = QPlainTextEdit()
+        self.blocked_sites.setObjectName("monoField")
+        self.blocked_sites.setMinimumHeight(140)
+        self.blocked_sites.setPlaceholderText(self.t["blocked_sites_placeholder"])
+        blocked_sites_layout.addWidget(self.blocked_sites, 1)
+        layout.addWidget(self.blocked_sites_card, 1)
 
         # Collapsed Progressive Disclosures (Internal Settings Pages, Rule Guide, Manual Connection)
         sp_box, sp_layout = make_collapsible(self.t["settings_pages_title"], expanded=False)
@@ -882,6 +973,7 @@ class SettingsDialog(QDialog):
         self.current_browser = BROWSERS[0]
         self.load_browser()
         self.browser_select.currentTextChanged.connect(self.switch_browser)
+        self.refresh_mode_visibility()
 
     def toggle_website_control(self, enabled):
         try:
@@ -925,9 +1017,19 @@ class SettingsDialog(QDialog):
                 rules.append(site_rule(line))
             except SiteRuleError as error:
                 raise ValueError(self.t["site_line"].format(line=number, message=self.t[error.code])) from error
+        blocked_rules = []
+        for number, line in enumerate(self.blocked_sites.toPlainText().splitlines(), 1):
+            if not line.strip():
+                continue
+            try:
+                blocked_rules.append(site_rule(line))
+            except SiteRuleError as error:
+                raise ValueError(self.t["site_line"].format(line=number, message=self.t[error.code])) from error
         self.config["browsers"][self.current_browser] = {"enabled": self.browser_on.isChecked(), "allowed_sites": sorted(set(rules)),
+                                                        "blocked_sites": sorted(set(blocked_rules)),
                                                         "allow_settings_pages": self.allow_settings_pages.isChecked()}
         self.sites.setPlainText("\n".join(sorted(set(rules))))
+        self.blocked_sites.setPlainText("\n".join(sorted(set(blocked_rules))))
 
     def add_site(self):
         try:
@@ -954,6 +1056,7 @@ class SettingsDialog(QDialog):
         self.browser_on.setChecked(entry["enabled"])
         self.allow_settings_pages.setChecked(entry.get("allow_settings_pages", True))
         self.settings_pages_addresses.setText(" · ".join(BROWSER_SETTINGS_PAGES[self.current_browser]))
+        self.blocked_sites.setPlainText("\n".join(entry.get("blocked_sites", [])))
         self.sites.setPlainText("\n".join(entry["allowed_sites"]))
         self.site_entry.clear()
         self.include_subdomains.setChecked(False)
@@ -1454,12 +1557,14 @@ class SettingsDialog(QDialog):
                 position = self.position_provider() if self.position_provider else self.settings.snapshot()["pet_position"]
             updates = {"guard_enabled": self.guard.isChecked(), "preview_only": self.preview.isChecked(),
                        "application_control_enabled": self.application_control.isChecked(),
+                       "guard_mode": self.guard_mode.currentData(),
                        "pet_pinned": self.pin.isChecked(),
                        "walk_behind_windows": self.walk_behind_windows.isChecked(),
                        "pet_position": position,
                        "browser_control_enabled": self.website_control.isChecked(),
                        "pet_visible": self.visible.isChecked(), "start_at_login": self.startup.isChecked(),
-                       "language": self.language.currentData(), "allowed_apps": self.config["allowed_apps"],
+                       "language": self.language.currentData(),
+                       "allowed_apps": self.config["allowed_apps"], "blocked_apps": self.config["blocked_apps"],
                        "theme": self.theme.currentData(), "walk_direction": self.walk_direction.currentData(),
                        "advanced_models": self.advanced_models.isChecked(), "vram_tier": self.vram_tier.currentData(),
                        "designer_model": self.character_model.currentData(),
