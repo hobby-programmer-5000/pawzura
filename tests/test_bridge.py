@@ -65,7 +65,7 @@ class BridgeTests(unittest.TestCase):
         raised.exception.close()
 
     def test_unusable_saved_port_falls_back_to_default(self):
-        for damaged in ("47831", 70000, -1, 1.5, True):
+        for damaged in ("47831", 70000, -1, 80, 1.5, True):
             with self.subTest(port=damaged):
                 self.assertEqual(self.reload_with(bridge_port=damaged).data["bridge_port"], 47831)
         self.assertEqual(self.reload_with(bridge_port=48000).data["bridge_port"], 48000)

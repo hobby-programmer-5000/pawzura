@@ -196,7 +196,7 @@ class Settings:
         if not (isinstance(token, str) and re.fullmatch(r"[A-Za-z0-9_-]{32,}", token)):
             self.data["bridge_token"] = secrets.token_urlsafe(32)
         port = self.data.get("bridge_port")
-        if type(port) is not int or not 1 <= port <= 65535:
+        if type(port) is not int or not 1024 <= port <= 65535:  # Same range the extension accepts.
             self.data["bridge_port"] = defaults()["bridge_port"]
         if self.data.get("theme") not in ("dark", "light"):
             self.data["theme"] = "dark"
