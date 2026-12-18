@@ -9,7 +9,7 @@ from pathlib import Path
 from queue import Empty
 import sys
 import time
-from PySide6.QtCore import QCoreApplication, QEvent, QPointF, QTimer, Qt
+from PySide6.QtCore import QCoreApplication, QEvent, QPointF, QTimer, Qt, qVersion
 from PySide6.QtGui import QFontDatabase, QIcon, QPainter, QPixmap
 from PySide6.QtWidgets import QApplication, QMenu, QMessageBox, QSystemTrayIcon
 
@@ -348,7 +348,7 @@ def main(argv=None):
             QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
             app.processEvents()
             print(json.dumps({"smoke_check": "passed", "version": __version__, "frozen": bool(getattr(sys, "frozen", False)),
-                              "qt": "6.12.0", "tabs": tab_count, "bundled_resources": "passed"}))
+                              "qt": qVersion(), "tabs": tab_count, "bundled_resources": "passed"}))
             return 0
     lock = None
     try:

@@ -41,6 +41,35 @@ class BridgeTests(unittest.TestCase):
         self.assertEqual(raised.exception.code, 401)
         raised.exception.close()
 
+    def reload_with(self, **saved_values):
+        self.settings.save()
+        data = json.loads(self.settings.path.read_text(encoding="utf-8"))
+        data.update(saved_values)
+        self.settings.path.write_text(json.dumps(data), encoding="utf-8")
+        return Settings(self.settings.path)
+
+    def test_damaged_saved_token_is_replaced_and_empty_header_rejected(self):
+        for damaged in ("", "short", None, 12345):
+            with self.subTest(token=damaged):
+                loaded = self.reload_with(bridge_token=damaged)
+                self.assertRegex(loaded.data["bridge_token"], r"^[A-Za-z0-9_-]{43}$")
+        self.bridge.stop()
+        self.settings = self.reload_with(bridge_token="")
+        self.settings.data["bridge_port"] = 0
+        self.bridge = Bridge(self.settings)
+        self.bridge.start()
+        self.url = f"http://127.0.0.1:{self.bridge.server.server_port}/evaluate"
+        with self.assertRaises(HTTPError) as raised:
+            self.send("")
+        self.assertEqual(raised.exception.code, 401)
+        raised.exception.close()
+
+    def test_unusable_saved_port_falls_back_to_default(self):
+        for damaged in ("47831", 70000, -1, 80, 1.5, True):
+            with self.subTest(port=damaged):
+                self.assertEqual(self.reload_with(bridge_port=damaged).data["bridge_port"], 47831)
+        self.assertEqual(self.reload_with(bridge_port=48000).data["bridge_port"], 48000)
+
     def test_repeated_bad_token_uploads_receive_401_without_transport_resets(self):
         for _ in range(100):
             with self.assertRaises(HTTPError) as raised:

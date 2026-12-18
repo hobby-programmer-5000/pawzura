@@ -165,6 +165,23 @@ class ArtProgressTests(unittest.TestCase):
         self.assertEqual(events[-1]["completed"], 2)
         self.assertEqual(events[-1]["status_text"], "success")
 
+    def test_pull_ollama_model_reports_failed_or_unfinished_streams(self):
+        import io
+        from pawzura.characters import GenerationError
+        streams = {
+            "error line": b'{"status":"pulling manifest"}\n{"error":"pull model manifest: file does not exist"}\n',
+            "cut before success": b'{"status":"pulling manifest"}\n{"status":"downloading","total":100,"completed":50}\n',
+        }
+        for name, body in streams.items():
+            with self.subTest(stream=name):
+                events = []
+                with patch("pawzura.art_client.build_opener") as opener:
+                    opener.return_value.open.return_value = io.BytesIO(body)
+                    with self.assertRaises(GenerationError) as raised:
+                        art_client._pull_ollama_model("qwen3-vl:2b", 0, 1, events.append)
+                self.assertEqual(str(raised.exception), "art_download_failed")
+                self.assertNotIn("success", [event.get("status_text") for event in events])
+
 
 if __name__ == "__main__":
     unittest.main()

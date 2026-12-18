@@ -212,6 +212,26 @@ class PolicyTests(unittest.TestCase):
             self.assertTrue(should_allow_url("chrome://newtab", mode, [], []))
             self.assertTrue(should_allow_url("about:blank", mode, [], []))
 
+    def test_block_rules_match_urls_the_strict_parser_rejects(self):
+        # Browsers load these forms; a parse failure must not turn a blocked site into an allowed one.
+        for url in ("https://distraction.com./watch", "https://distraction.com/?q=%zz",
+                    "https://user@distraction.com/", "https://user:pw@distraction.com./"):
+            with self.subTest(url=url):
+                self.assertTrue(blocked_url(url, ["distraction.com"]))
+                self.assertFalse(should_allow_url(url, "blacklist", [], ["distraction.com"]))
+        self.assertTrue(blocked_url("https://reddit.com/r/games/a%2Fb", ["reddit.com/r/games"]))
+
+    def test_block_rule_normalization_does_not_widen_matches(self):
+        for url in ("https://distraction.com.evil.test/", "https://notdistraction.com/",
+                    "https://distraction.com@evil.test/"):
+            with self.subTest(url=url):
+                self.assertFalse(blocked_url(url, ["distraction.com"]))
+        self.assertFalse(blocked_url("https://reddit.com/r/gamesx", ["reddit.com/r/games"]))
+        self.assertFalse(blocked_url("https://reddit.com/r/other%2Fgames", ["reddit.com/r/games"]))
+        # Allow rules keep failing closed on the same forms.
+        self.assertFalse(allowed_url("https://work.com./", ["work.com"]))
+        self.assertFalse(allowed_url("https://user@work.com/", ["work.com"]))
+
 
 if __name__ == "__main__":
     unittest.main()

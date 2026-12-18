@@ -5,6 +5,7 @@ import copy
 import json
 import os
 from pathlib import Path
+import re
 import secrets
 import threading
 
@@ -184,12 +185,24 @@ class Settings:
                     if isinstance(entry, dict) and not isinstance(entry.get("blocked_sites"), list):
                         entry["blocked_sites"] = []
                 if "browser_control_enabled" not in saved:
-                    self.data["browser_control_enabled"] = any(entry.get("enabled", False) for entry in self.data["browsers"].values())
+                    self.data["browser_control_enabled"] = any(isinstance(entry, dict) and entry.get("enabled") is True
+                                                               for entry in self.data["browsers"].values())
                 self.data["allowed_apps"] = expand_app_aliases(self.data["allowed_apps"])
                 self.data["blocked_apps"] = expand_app_aliases(self.data["blocked_apps"])
             except (ValueError, TypeError, KeyError) as error:
                 # Never silently replace a damaged allowlist and begin closing windows.
                 raise ValueError(f"Cannot load {self.path}: {error}") from error
+        # A non-boolean such as "false" is truthy; only an explicit true may start closing windows.
+        self.data["guard_enabled"] = self.data.get("guard_enabled") is True
+        self.data["browser_control_enabled"] = self.data.get("browser_control_enabled") is True
+        self.data["preview_only"] = self.data.get("preview_only") is not False
+        # An empty or short saved token would let the bridge accept a missing X-Pawzura-Token header.
+        token = self.data.get("bridge_token")
+        if not (isinstance(token, str) and re.fullmatch(r"[A-Za-z0-9_-]{32,}", token)):
+            self.data["bridge_token"] = secrets.token_urlsafe(32)
+        port = self.data.get("bridge_port")
+        if type(port) is not int or not 1024 <= port <= 65535:  # Same range the extension accepts.
+            self.data["bridge_port"] = defaults()["bridge_port"]
         if self.data.get("theme") not in ("dark", "light"):
             self.data["theme"] = "dark"
         if self.data.get("walk_direction") not in ("left", "right"):

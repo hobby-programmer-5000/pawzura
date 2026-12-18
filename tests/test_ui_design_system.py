@@ -7,7 +7,6 @@ os.environ["QT_QPA_PLATFORM"] = "offscreen"
 from pathlib import Path
 import re
 import tempfile
-import time
 import unittest
 from unittest.mock import patch
 
@@ -232,14 +231,15 @@ class UIDesignSystemTests(unittest.TestCase):
         self.assertEqual(set(TEXT["en"]), set(TEXT["ko"]))
 
     def test_ac10_theme_cache_init_and_timer_hygiene(self):
-        # Warmed-up 400 calls to theme_style() must complete well under 1.0 ms (AC-10)
-        theme_style("dark")
-        theme_style("light")
-        t0 = time.perf_counter()
+        # Warmed-up theme_style() calls must be served from the stylesheet cache (AC-10).
+        # Counted hits instead of wall-clock time, which varies with machine load.
+        dark, light = theme_style("dark"), theme_style("light")
+        before = theme_mod._cached_stylesheet.cache_info()
         for i in range(400):
-            theme_style("light" if i % 2 else "dark")
-        elapsed_ms = (time.perf_counter() - t0) * 1000.0
-        self.assertLessEqual(elapsed_ms, 1.0, f"400 cached theme_style() calls took {elapsed_ms:.3f} ms")
+            self.assertIs(theme_style("light" if i % 2 else "dark"), light if i % 2 else dark)
+        after = theme_mod._cached_stylesheet.cache_info()
+        self.assertEqual(after.misses - before.misses, 0)
+        self.assertEqual(after.hits - before.hits, 400)
         # SettingsDialog.__init__ calls preview_theme exactly once (not twice)
         settings = Settings(Path(self.temp.name) / "s_perf.json")
         calls = []
