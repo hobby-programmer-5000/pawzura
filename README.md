@@ -42,7 +42,7 @@ For websites, choose your browser and click **Install/connect extension…**. On
 | I want to… | Read this |
 | --- | --- |
 | Run the app, change language, use the tray | [Getting started](doc/en/GETTING_STARTED.md) |
-| Connect Chrome/Edge/Firefox, with examples | [Browser setup](doc/en/BROWSERS.md) |
+| Connect Chrome/Edge/Firefox/Slimjet, with examples | [Browser setup](doc/en/BROWSERS.md) |
 | Move/pin the companion, recover it or separate work/leisure lists | [Profiles and recovery](doc/en/PROFILES-AND-RECOVERY.md) |
 | Create, save, restore or delete characters | [Artwork and licenses](doc/en/CREATIVE-ART.md) · [Character library](doc/en/CHARACTER-LIBRARY.md) |
 | Run source, build an EXE or check coverage and limits | [Setup and builds](doc/en/BUILD.md) · [Validation](doc/en/VALIDATION.md) |

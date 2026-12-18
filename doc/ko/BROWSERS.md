@@ -45,7 +45,7 @@ Chromium은 개발용 ID를 고정하기 위해 공개 manifest key를 사용합
 
 ## 다른 브라우저
 
-Brave·Opera·Vivaldi는 지원하는 경우 Chromium 폴더와 각자의 확장 관리 화면을 사용합니다. Arc 호환성과 비표준 실행 파일 검색은 별도 검증이 필요하며 자동 검색이 실패하면 EXE를 직접 고를 수 있습니다.
+Brave·Opera·Vivaldi·Slimjet은 지원하는 경우 Chromium 폴더와 각자의 확장 관리 화면을 사용합니다. Arc 호환성과 비표준 실행 파일 검색은 별도 검증이 필요하며 자동 검색이 실패하면 EXE를 직접 고를 수 있습니다.
 
 Firefox·Zen은 도우미에서 **임시 부가 기능 로드 → manifest.json**을 선택합니다. 브라우저 재시작 시 해제되는 임시 설치입니다. 연결 버튼은 `about:addons`를 열며 Pawzura의 설정/옵션이나 확장 아이콘에서 브라우저 선택 → **자동 연결** → 앱에서 **예** 순서로 연결합니다. 설치마다 UUID를 배정하므로 Chromium용 옵션 바로가기를 사용하지 않습니다. 영구 Firefox 설치에는 Mozilla 서명이 필요하고 Zen은 별도 검증이 필요합니다. [Mozilla 배포 조건](https://extensionworkshop.com/documentation/publish/signing-and-distribution-overview/).
 
@@ -98,6 +98,7 @@ Firefox·Zen은 도우미에서 **임시 부가 기능 로드 → manifest.json*
 | Opera | `opera://settings`, `chrome://settings` |
 | Vivaldi | `vivaldi://settings`, `chrome://settings` |
 | Arc | `chrome://settings` (Chromium 호환 주소) |
+| Slimjet | `chrome://settings` (Chromium 호환 주소) |
 
 `chrome://settings/privacy`, `about:preferences#privacy` 같은 하위 설정과 설정 검색 쿼리도 포함합니다. `chrome://history`·`chrome://flags`·`about:config` 같은 다른 내부 페이지, 비슷하게 꾸민 주소, 미허용 웹사이트까지 허용하지는 않습니다. 일부 Chromium 브라우저는 `chrome://settings` 별칭을 사용하며 Arc·Zen 연동의 별도 검증 제한은 위 설명을 따릅니다. [Chromium 설정 참고](https://chromium.googlesource.com/chromium/src.git/+/f1bb6e7acafff4116f8f6100f9612c93930c2ecc/docs/chrome_settings.md) · [Firefox 설정 참고](https://support.mozilla.org/en-US/kb/firefox-options-preferences-and-settings).
 

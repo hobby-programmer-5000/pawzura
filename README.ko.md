@@ -42,7 +42,7 @@ Windows 10 (1809+) / Windows 11 · x64 · Python 3.12–3.15 · MIT · [![Antigr
 | 할 일 | 문서 |
 | --- | --- |
 | 실행·한국어 변경·트레이 사용 | [처음 사용하기](doc/ko/GETTING_STARTED.md) |
-| Chrome/Edge/Firefox 연결과 입력 예시 | [브라우저 연결](doc/ko/BROWSERS.md) |
+| Chrome/Edge/Firefox/Slimjet 연결과 입력 예시 | [브라우저 연결](doc/ko/BROWSERS.md) |
 | 캐릭터 이동·고정·복구와 업무·여가 목록 분리 | [프로필과 복구](doc/ko/PROFILES-AND-RECOVERY.md) |
 | 캐릭터 생성·저장·복원·삭제 | [그림과 라이선스](doc/ko/CREATIVE-ART.md) · [캐릭터 보관함](doc/ko/CHARACTER-LIBRARY.md) |
 | 소스 실행·EXE 빌드·검사 범위와 제한 | [설정과 빌드](doc/ko/BUILD.md) · [검증 기록](doc/ko/VALIDATION.md) |

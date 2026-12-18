@@ -45,7 +45,7 @@ The new helper's fixed ID can differ from older path-derived IDs. Remove the old
 
 ## Other browsers
 
-Brave/Opera/Vivaldi use the Chromium folder and their extension-manager page where supported; Arc compatibility and nonstandard browser executable discovery need separate testing. If detection fails, the helper lets you select the EXE.
+Brave/Opera/Vivaldi/Slimjet use the Chromium folder and their extension-manager page where supported; Arc compatibility and nonstandard browser executable discovery need separate testing. If detection fails, the helper lets you select the EXE.
 
 Firefox/Zen use the helper's temporary add-on instructions: **Load Temporary Add-on → manifest.json**. Restarting the browser removes this temporary installation. The connection button opens `about:addons`; open Pawzura's Options/Preferences (or its toolbar icon), select the browser and click **Connect automatically**, then approve in the app. Firefox assigns its own extension UUID, so the Chromium direct-options shortcut is not used. Permanent Firefox installation needs Mozilla signing; Zen requires separate validation. [Mozilla distribution requirements](https://extensionworkshop.com/documentation/publish/signing-and-distribution-overview/).
 
@@ -98,6 +98,7 @@ The separate **Browser settings pages** box follows the selected browser. **Allo
 | Opera | `opera://settings`, `chrome://settings` |
 | Vivaldi | `vivaldi://settings`, `chrome://settings` |
 | Arc | `chrome://settings` (Chromium compatibility address) |
+| Slimjet | `chrome://settings` (Chromium compatibility address) |
 
 This includes settings subpages such as `chrome://settings/privacy` and `about:preferences#privacy`, plus settings search queries. It does not allow other internal pages such as `chrome://history`, `chrome://flags` or `about:config`, lookalike addresses, or unlisted websites. Some Chromium browsers expose the `chrome://settings` alias; Arc/Zen integration retains the separate testing limitations above. [Chromium settings reference](https://chromium.googlesource.com/chromium/src.git/+/f1bb6e7acafff4116f8f6100f9612c93930c2ecc/docs/chrome_settings.md) · [Firefox settings reference](https://support.mozilla.org/en-US/kb/firefox-options-preferences-and-settings).
 
