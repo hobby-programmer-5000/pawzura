@@ -74,6 +74,34 @@ class InternalPageSettingsTests(unittest.TestCase):
             raw['profiles']['Work']['browsers']['firefox']['allow_settings_pages']='false';path.write_text(json.dumps(raw))
             with self.assertRaises(ValueError):Settings(path)
 
+    def test_non_boolean_saved_guard_flags_never_start_closing(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'settings.json'
+            Settings(path).save()
+            raw = json.loads(path.read_text(encoding='utf-8'))
+            for guard, preview, control in (('false', False, 'false'), (1, 0, 1), ('true', 'false', 'true'), (None, None, None)):
+                with self.subTest(guard=guard, preview=preview, control=control):
+                    path.write_text(json.dumps(dict(raw, guard_enabled=guard, preview_only=preview,
+                                                    browser_control_enabled=control)), encoding='utf-8')
+                    data = Settings(path).snapshot()
+                    self.assertIs(data['guard_enabled'], False)
+                    self.assertIs(data['browser_control_enabled'], False)
+                    self.assertIs(data['preview_only'], preview is not False)
+            path.write_text(json.dumps(dict(raw, guard_enabled=True, preview_only=False, browser_control_enabled=True)), encoding='utf-8')
+            data = Settings(path).snapshot()
+            self.assertEqual((data['guard_enabled'], data['preview_only'], data['browser_control_enabled']), (True, False, True))
+
+    def test_damaged_browser_entry_in_legacy_file_reports_settings_error(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'settings.json'
+            Settings(path).save()
+            raw = json.loads(path.read_text(encoding='utf-8'))
+            raw.pop('browser_control_enabled')
+            raw['browsers']['chrome'] = 'damaged'
+            path.write_text(json.dumps(raw), encoding='utf-8')
+            with self.assertRaises(ValueError):
+                Settings(path)
+
 
 class InternalPageBridgeTests(unittest.TestCase):
     def test_status_observed_pause_invalidates_ready_close_before_resuming(self):
