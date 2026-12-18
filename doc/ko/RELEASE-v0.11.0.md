@@ -18,6 +18,7 @@
 2. **Slimjet 브라우저 지원**
    - Chromium과 Firefox 확장 옵션 페이지의 브라우저 선택기에 Slimjet을 추가했습니다.
    - Bridge와 브라우저 연결 처리에 Slimjet을 반영했습니다.
+   - 브라우저 연결 문서(`BROWSERS.md`)와 README 브라우저 목록에 Slimjet을 추가했습니다.
 
 3. **버그 수정: art_client HTTP pull**
    - 서버가 불완전하거나 잘못된 HTTP 응답을 보낼 때 `art_client.py`가 더 이상 중단되지 않습니다.

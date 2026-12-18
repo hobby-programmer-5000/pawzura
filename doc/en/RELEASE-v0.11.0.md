@@ -18,6 +18,7 @@
 2. **Slimjet browser support**
    - Added Slimjet to the browser selector in Chromium and Firefox extension options pages.
    - Bridge and browser setup updated to handle Slimjet connections.
+   - Browser setup docs (`BROWSERS.md`) and README browser lists updated to include Slimjet.
 
 3. **Bug fix: art_client HTTP pull**
    - `art_client.py` no longer crashes when the server returns a partial or malformed HTTP response during an artwork pull.
