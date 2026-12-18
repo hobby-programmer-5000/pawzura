@@ -224,7 +224,7 @@ def _compile_rule_set(rules_tuple: tuple[str, ...]):
     )
 
 
-def _match_compiled_rule(compiled, parsed, parsed_path_box, actual_query_box) -> bool:
+def _match_compiled_rule(compiled, parsed, parsed_path_box, actual_query_box, *, raw_path_fallback=False) -> bool:
     _, _, _, _, base_path, base_path_prefix, required = compiled
     if base_path:
         path = parsed_path_box[0]
@@ -232,7 +232,8 @@ def _match_compiled_rule(compiled, parsed, parsed_path_box, actual_query_box) ->
             try:
                 path = _path(parsed.path)
             except (ValueError, UnicodeError, TypeError):
-                path = _BAD_PATH
+                # Allow rules fail closed on an unnormalizable path; block rules must still match it.
+                path = parsed.path.rstrip("/") if raw_path_fallback else _BAD_PATH
             parsed_path_box[0] = path
         if path is _BAD_PATH or (path != base_path and not path.startswith(base_path_prefix)):
             return False
@@ -275,22 +276,40 @@ def allowed_url(url: str, rules: list[str], *, browser: str | None = None, allow
     return False
 
 
+def _block_candidate(url: str) -> str:
+    """Browser-equivalent form of a visited URL for block matching.
+
+    The strict parser rejects forms a browser still loads (userinfo, a trailing-dot host,
+    a lone %). Rejecting is safe for allow rules but would let such a URL skip a block rule."""
+    parts = urlsplit(url.strip())
+    host = (parts.hostname or "").rstrip(".")
+    if not host:
+        return url
+    netloc = f"[{host}]" if ":" in host else host
+    if parts.port is not None:
+        netloc += f":{parts.port}"
+    rebuilt = urlunsplit((parts.scheme, netloc, parts.path, parts.query, ""))
+    return re.sub(r"%(?![0-9a-fA-F]{2})", "%25", rebuilt)
+
+
 def blocked_url(url: str, rules: list[str]) -> bool:
     try:
-        parsed, host, port, _ = _split(url)
         str_rules = tuple(r for r in rules if isinstance(r, str))
         if not str_rules:
             return False
+        url = _block_candidate(url)
+        parsed, host, port, _ = _split(url)
         has_loopback, exact_map, wild_map = _compile_rule_set(str_rules)
         if host == LOOPBACK_RULE and has_loopback and url.lower().startswith(("http://", "https://")):
             return True
         parsed_path_box = [None]
         actual_query_box = [None]
         for compiled in exact_map.get((parsed.scheme, host, port), ()):
-            if _match_compiled_rule(compiled, parsed, parsed_path_box, actual_query_box):
+            if _match_compiled_rule(compiled, parsed, parsed_path_box, actual_query_box, raw_path_fallback=True):
                 return True
         for compiled in wild_map.get((parsed.scheme, port), ()):
-            if host.endswith("." + compiled[1]) and _match_compiled_rule(compiled, parsed, parsed_path_box, actual_query_box):
+            if host.endswith("." + compiled[1]) and _match_compiled_rule(
+                    compiled, parsed, parsed_path_box, actual_query_box, raw_path_fallback=True):
                 return True
     except (ValueError, UnicodeError, TypeError):
         pass
