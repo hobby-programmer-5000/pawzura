@@ -5,6 +5,7 @@ import copy
 import json
 import os
 from pathlib import Path
+import re
 import secrets
 import threading
 
@@ -190,6 +191,13 @@ class Settings:
             except (ValueError, TypeError, KeyError) as error:
                 # Never silently replace a damaged allowlist and begin closing windows.
                 raise ValueError(f"Cannot load {self.path}: {error}") from error
+        # An empty or short saved token would let the bridge accept a missing X-Pawzura-Token header.
+        token = self.data.get("bridge_token")
+        if not (isinstance(token, str) and re.fullmatch(r"[A-Za-z0-9_-]{32,}", token)):
+            self.data["bridge_token"] = secrets.token_urlsafe(32)
+        port = self.data.get("bridge_port")
+        if type(port) is not int or not 1 <= port <= 65535:
+            self.data["bridge_port"] = defaults()["bridge_port"]
         if self.data.get("theme") not in ("dark", "light"):
             self.data["theme"] = "dark"
         if self.data.get("walk_direction") not in ("left", "right"):
