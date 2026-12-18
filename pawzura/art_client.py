@@ -235,6 +235,8 @@ def _pull_ollama_model(model, index, total, progress):
     opener = build_opener(ProxyHandler({}))
 
     pulled_via_http = False
+    pull_failed = False
+    succeeded = False
     try:
         with opener.open(req, timeout=120) as resp:
             max_total = 0
@@ -245,10 +247,18 @@ def _pull_ollama_model(model, index, total, progress):
                     continue
                 try:
                     data = json.loads(raw_line.decode("utf-8", errors="replace"))
-                except Exception:
+                except ValueError:
+                    continue
+                if not isinstance(data, dict):
                     continue
                 pulled_via_http = True
+                # Ollama reports a failed pull as an {"error": ...} line inside a 200 stream.
+                if "error" in data:
+                    pull_failed = True
+                    break
                 status = data.get("status", "")
+                if status == "success":
+                    succeeded = True
                 tot = data.get("total")
                 done = data.get("completed")
 
@@ -287,6 +297,9 @@ def _pull_ollama_model(model, index, total, progress):
         if not ollama.is_file():
             raise GenerationError("art_runtime_failed") from None
         _run([ollama, "pull", model], timeout=3600)
+        succeeded = True
+    if pull_failed or not succeeded:
+        raise GenerationError("art_download_failed")
 
     progress({
         "stage": "art_review_models",
