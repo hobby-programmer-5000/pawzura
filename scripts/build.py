@@ -18,7 +18,7 @@ def main(dist_dir: Path | None = None, onefile: bool = False):
         raise SystemExit("Build Windows executables on Windows")
     if not (ROOT / "licenses/SOURCES.json").exists():
         raise SystemExit("First run: python scripts/fetch_licenses.py")
-    from PySide6.QtCore import Qt
+    from PySide6.QtCore import Qt, qVersion
     from PySide6.QtGui import QGuiApplication, QPainter, QPixmap
     from pawzura.characters import random_character
     from pawzura.pet import draw_character
@@ -104,7 +104,7 @@ def main(dist_dir: Path | None = None, onefile: bool = False):
     if not python_license.exists():
         raise RuntimeError("CPython LICENSE.txt is required for redistribution; use standard CPython")
     shutil.copy2(python_license, bundled / "CPython-LICENSE.txt")
-    build_info = {"python": sys.version, "dependencies": dependencies, "qt": "6.12.0", "mode": "onedir/dynamic Qt", "modified_upstream": False, "msvc_runtime_unified": True}
+    build_info = {"python": sys.version, "dependencies": dependencies, "qt": qVersion(), "mode": "onedir/dynamic Qt", "modified_upstream": False, "msvc_runtime_unified": True}
     (output / "BUILD-INFO.json").write_text(json.dumps(build_info, indent=2) + "\n", encoding="utf-8")
     # Record every shipped binary for auditing notices against a particular artifact.
     binaries = {str(p.relative_to(output)).replace("\\", "/"): hashlib.sha256(p.read_bytes()).hexdigest()
