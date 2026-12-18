@@ -2,17 +2,17 @@
 
 **English** | [한국어](README.ko.md)
 
-A small SD desktop companion that walks across monitors above the Windows taskbar, reacts to hover/clicks and helps you stay focused with optional app and website allowlists. It jumps and bites before requesting an unlisted app window to close.
+A small SD desktop companion that walks across monitors above the Windows taskbar, reacts to hover/clicks and helps you stay focused with [three guard modes](doc/en/GUARD-MODES.md)—blacklist, whitelist and mixed. It jumps and bites before requesting a blocked app window to close.
 
 Windows 10 (1809+) / Windows 11 · x64 · Python 3.12–3.15 · MIT · [![Antigravity](https://img.shields.io/badge/AI_Rigging-Antigravity-4285F4?logo=google&logoColor=white)](doc/en/CONTRIBUTORS.md) [![Codex](https://img.shields.io/badge/AI_Assistant-Codex-412991?logo=openai&logoColor=white)](doc/en/CONTRIBUTORS.md)
 
-[![Pawzura 0.10 UI tour: sidebar layout, Light/Dark themes and Artwork studio](artifacts/demo/pawzura-ui-demo-en.gif)](artifacts/demo/pawzura-ui-demo-en.mp4)
-*0.10 UI & Studio tour ([Watch MP4](artifacts/demo/pawzura-ui-demo-en.mp4)) · [How demos are made](doc/en/DEMO.md).*
-[![Pawzura demo: close distractions while allowed work stays open](artifacts/demo/pawzura-demo-en.gif)](artifacts/demo/pawzura-demo-en.mp4)
-*Focus guardian: close unlisted app windows and tabs while allowed work stays open ([Watch MP4](artifacts/demo/pawzura-demo-en.mp4)).*
+[![Pawzura 0.11 UI tour: guard modes, sidebar layout, Light/Dark themes and Artwork studio](artifacts/demo/pawzura-ui-demo-en.gif)](artifacts/demo/pawzura-ui-demo-en.mp4)
+*0.11 UI & Studio tour ([Watch MP4](artifacts/demo/pawzura-ui-demo-en.mp4)) · [How demos are made](doc/en/DEMO.md).*
+[![Pawzura demo: close blocked apps and tabs while allowed work stays open](artifacts/demo/pawzura-demo-en.gif)](artifacts/demo/pawzura-demo-en.mp4)
+*Focus guardian: close blocked app windows and tabs while allowed work stays open ([Watch MP4](artifacts/demo/pawzura-demo-en.mp4)).*
 
 > [!WARNING]
-> **Start with preview mode ON.** We do not recommend disabling it until your application allowlist and the site allowlists for every browser you control are complete and tested. Turning preview off can close unlisted windows/tabs and lose unsaved work. **Proceed at your own risk. The authors and maintainers disclaim liability for any resulting loss, damage or other consequences, to the extent permitted by law.**
+> **Start with preview mode ON.** We do not recommend disabling it until your guard mode and its allow/block lists for every browser you control are complete and tested. Turning preview off can close blocked windows/tabs and lose unsaved work. **Proceed at your own risk. The authors and maintainers disclaim liability for any resulting loss, damage or other consequences, to the extent permitted by law.**
 
 ## Start here
 
@@ -27,7 +27,7 @@ The app starts in English (switch via **General → Language → 한국어 → S
 ## Browser control is optional
 
 **Website control requires the Pawzura browser extension.** For applications only, leave **Browsers → Website control OFF**. For tabs only, keep **Enable focus guardian** checked and clear **General → Enable application control**, then save. Blocked tabs close after navigation; their animations use a separate marker near the taskbar.
-**Allowlist entries match the protocol and port.** HTTP and HTTPS are separate rules. Omitted ports use 80 for HTTP or 443 for HTTPS. To allow a different port, enter it explicitly, for example `http://127.0.0.1:3000`. Enter just `127.0.0.1` to allow HTTP and HTTPS on all ports of that IP.
+**Allow and block list entries match the protocol and port.** HTTP and HTTPS are separate rules. Omitted ports use 80 for HTTP or 443 for HTTPS. To allow a different port, enter it explicitly, for example `http://127.0.0.1:3000`. Enter just `127.0.0.1` to allow HTTP and HTTPS on all ports of that IP.
 
 For websites, choose your browser and click **Install/connect extension…**. On the extensions page it opens, enable **Developer mode** (Chrome: upper-right switch on `chrome://extensions`), then **Load unpacked** using the copied folder. **Ctrl+Shift+I opens Developer Tools, not this switch.** Finish loading before opening the connection page. [Steps and button locations](doc/en/BROWSERS.md).
 
@@ -52,4 +52,4 @@ For websites, choose your browser and click **Install/connect extension…**. On
 | --- | --- | --- |
 | [hobby-programmer-5000](https://github.com/hobby-programmer-5000) | [Antigravity (DeepMind)](doc/en/CONTRIBUTORS.md) | [ChatGPT (Codex)](https://github.com/apps/chatgpt-codex-connector) |
 
-App code: [MIT](LICENSE) · [Artwork policy](doc/en/ASSET-LICENSING.md). [Roles](doc/en/CONTRIBUTORS.md) · [0.10.0 changes](doc/en/RELEASE-v0.10.0.md) · [All guides](doc/README.md).
+App code: [MIT](LICENSE) · [Artwork policy](doc/en/ASSET-LICENSING.md). [Roles](doc/en/CONTRIBUTORS.md) · [0.11.0 changes](doc/en/RELEASE-v0.11.0.md) · [All guides](doc/README.md).

@@ -2,7 +2,7 @@
 
 # README interaction demo
 
-[Interaction EN MP4](../../artifacts/demo/pawzura-demo-en.mp4) · [Interaction KO MP4](../../artifacts/demo/pawzura-demo-ko.mp4) · [0.10 UI Tour EN MP4](../../artifacts/demo/pawzura-ui-demo-en.mp4) · [0.10 UI Tour KO MP4](../../artifacts/demo/pawzura-ui-demo-ko.mp4). Each silent clip lasts 16 seconds; the README uses looping GIF previews.
+[Interaction EN MP4](../../artifacts/demo/pawzura-demo-en.mp4) · [Interaction KO MP4](../../artifacts/demo/pawzura-demo-ko.mp4) · [0.11 UI Tour EN MP4](../../artifacts/demo/pawzura-ui-demo-en.mp4) · [0.11 UI Tour KO MP4](../../artifacts/demo/pawzura-ui-demo-ko.mp4). Interaction clips last 16 seconds; UI tour clips last 20 seconds. The README uses looping GIF previews.
 
 The windows, taskbar, sites and browser tabs are original, fictional scene elements. The character uses Pawzura's existing `Pet.bite`, `Pet.tick`, `draw_character`, crack effect and separate tab marker. At the bite callback, only an in-memory scene flag changes. The fictional app disappears first; then one fictional tab disappears while the allowed tab and its browser remain. This illustrates the interaction; it is not a recording of native window closure or browser-extension integration.
 

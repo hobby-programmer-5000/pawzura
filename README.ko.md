@@ -2,17 +2,17 @@
 
 [English](README.md) | **한국어**
 
-Windows 작업표시줄 위에서 모니터를 오가며 걷고 커서·클릭에 반응하는 작은 SD 캐릭터 앱입니다. 선택형 프로그램·사이트 허용 목록으로 집중을 돕고, 미허용 프로그램 창을 닫기 전에 점프해 깨무는 동작을 보여줍니다.
+Windows 작업표시줄 위에서 모니터를 오가며 걷고 커서·클릭에 반응하는 작은 SD 캐릭터 앱입니다. [블랙리스트·화이트리스트·혼합 세 가지 감시 모드](doc/ko/GUARD-MODES.md)로 집중을 돕고, 차단 대상 프로그램 창을 닫기 전에 점프해 깨무는 동작을 보여줍니다.
 
 Windows 10 (1809+) / Windows 11 · x64 · Python 3.12–3.15 · MIT · [![Antigravity](https://img.shields.io/badge/AI_Rigging-Antigravity-4285F4?logo=google&logoColor=white)](doc/ko/CONTRIBUTORS.md) [![Codex](https://img.shields.io/badge/AI_Assistant-Codex-412991?logo=openai&logoColor=white)](doc/ko/CONTRIBUTORS.md)
 
-[![Pawzura 0.10 UI 투어: 사이드바 레이아웃, 다크·라이트 테마, 창작 그림 스튜디오](artifacts/demo/pawzura-ui-demo-ko.gif)](artifacts/demo/pawzura-ui-demo-ko.mp4)
-*0.10 UI · 스튜디오 투어 ([MP4 보기](artifacts/demo/pawzura-ui-demo-ko.mp4)) · [제작 방식](doc/ko/DEMO.md).*
-[![딴짓 프로그램과 탭을 닫고 허용한 작업은 유지하는 Pawzura 동작 데모](artifacts/demo/pawzura-demo-ko.gif)](artifacts/demo/pawzura-demo-ko.mp4)
-*집중 지킴이: 방해되는 프로그램 창과 탭은 정리하고 허용한 작업은 유지합니다 ([MP4 보기](artifacts/demo/pawzura-demo-ko.mp4)).*
+[![Pawzura 0.11 UI 투어: 감시 모드, 사이드바 레이아웃, 다크·라이트 테마, 창작 그림 스튜디오](artifacts/demo/pawzura-ui-demo-ko.gif)](artifacts/demo/pawzura-ui-demo-ko.mp4)
+*0.11 UI · 스튜디오 투어 ([MP4 보기](artifacts/demo/pawzura-ui-demo-ko.mp4)) · [제작 방식](doc/ko/DEMO.md).*
+[![차단 대상 프로그램과 탭을 닫고 허용한 작업은 유지하는 Pawzura 동작 데모](artifacts/demo/pawzura-demo-ko.gif)](artifacts/demo/pawzura-demo-ko.mp4)
+*집중 지킴이: 차단 대상 프로그램 창과 탭은 정리하고 허용한 작업은 유지합니다 ([MP4 보기](artifacts/demo/pawzura-demo-ko.mp4)).*
 
 > [!WARNING]
-> **처음에는 미리보기 모드를 켜고 사용하세요.** 프로그램 허용 목록과 제어할 각 브라우저의 사이트 허용 목록을 완전히 채우고 검증하기 전까지는 미리보기 모드 해제를 권장하지 않습니다. 해제하면 미허용 창·탭이 닫혀 저장하지 않은 작업이 손실될 수 있습니다. **해제 후 발생하는 위험은 사용자가 부담하며, 법률이 허용하는 범위에서 작성자와 관리자는 그로 인한 손실·손해 및 기타 결과에 책임을 지지 않습니다.**
+> **처음에는 미리보기 모드를 켜고 사용하세요.** 감시 모드와 허용·차단 목록을 완전히 채우고 검증하기 전까지는 미리보기 모드 해제를 권장하지 않습니다. 해제하면 차단 대상 창·탭이 닫혀 저장하지 않은 작업이 손실될 수 있습니다. **해제 후 발생하는 위험은 사용자가 부담하며, 법률이 허용하는 범위에서 작성자와 관리자는 그로 인한 손실·손해 및 기타 결과에 책임을 지지 않습니다.**
 
 ## 바로 시작
 
@@ -27,7 +27,7 @@ Windows 10 (1809+) / Windows 11 · x64 · Python 3.12–3.15 · MIT · [![Antigr
 ## 브라우저 제어는 선택 기능입니다
 
 **사이트 제어에는 Pawzura 브라우저 확장 설치가 필수입니다.** 프로그램만 제어하려면 **브라우저 → 사이트 제어 OFF**로 두세요. 탭만 제어하려면 **집중 지킴이 켜기**는 체크한 채 **일반 → 프로그램 제어 켜기**를 해제하고 저장하세요. 탐색 후 탭을 닫고, 탭 애니메이션은 작업표시줄 근처의 별도 표식에서 보여줍니다.
-**허용 주소는 프로토콜과 포트가 일치해야 합니다.** HTTP와 HTTPS는 별도 규칙입니다. 포트를 생략하면 HTTP는 80, HTTPS는 443을 사용합니다. 다른 포트를 허용하려면 `http://127.0.0.1:3000`처럼 명시하세요. `127.0.0.1`만 입력하면 이 IP의 모든 HTTP·HTTPS 포트를 허용합니다.
+**허용·차단 주소는 프로토콜과 포트가 일치해야 합니다.** HTTP와 HTTPS는 별도 규칙입니다. 포트를 생략하면 HTTP는 80, HTTPS는 443을 사용합니다. 다른 포트를 허용하려면 `http://127.0.0.1:3000`처럼 명시하세요. `127.0.0.1`만 입력하면 이 IP의 모든 HTTP·HTTPS 포트를 허용합니다.
 
 사이트를 제어하려면 브라우저 선택 후 **확장 설치·연결…**을 누르세요. 열린 확장 관리 화면의 **개발자 모드**(Chrome: `chrome://extensions` 오른쪽 위 스위치)를 켜고, **압축해제된 확장 프로그램을 로드합니다**에서 복사된 폴더를 선택하세요. **Ctrl+Shift+I로 여는 개발자 도구와 다릅니다.** 설치를 마친 뒤 연결 화면을 여세요. [단계별 사용법과 버튼 위치](doc/ko/BROWSERS.md).
 
@@ -52,4 +52,4 @@ Windows 10 (1809+) / Windows 11 · x64 · Python 3.12–3.15 · MIT · [![Antigr
 | --- | --- | --- |
 | [hobby-programmer-5000](https://github.com/hobby-programmer-5000) | [Antigravity (DeepMind)](doc/ko/CONTRIBUTORS.md) | [ChatGPT (Codex)](https://github.com/apps/chatgpt-codex-connector) |
 
-자체 코드 [MIT](LICENSE) · [그림 정책](doc/ko/ASSET-LICENSING.md). [기여 역할](doc/ko/CONTRIBUTORS.md) · [0.10.0 변경](doc/ko/RELEASE-v0.10.0.md) · [전체 안내](doc/README.ko.md).
+자체 코드 [MIT](LICENSE) · [그림 정책](doc/ko/ASSET-LICENSING.md). [기여 역할](doc/ko/CONTRIBUTORS.md) · [0.11.0 변경](doc/ko/RELEASE-v0.11.0.md) · [전체 안내](doc/README.ko.md).

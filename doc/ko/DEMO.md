@@ -2,7 +2,7 @@
 
 # README 동작 데모
 
-[동작 영어 MP4](../../artifacts/demo/pawzura-demo-en.mp4) · [동작 한국어 MP4](../../artifacts/demo/pawzura-demo-ko.mp4) · [0.10 UI 투어 영어 MP4](../../artifacts/demo/pawzura-ui-demo-en.mp4) · [0.10 UI 투어 한국어 MP4](../../artifacts/demo/pawzura-ui-demo-ko.mp4). 각각 16초의 무음 영상이며, README에는 반복 재생하는 GIF 미리보기를 넣었습니다.
+[동작 영어 MP4](../../artifacts/demo/pawzura-demo-en.mp4) · [동작 한국어 MP4](../../artifacts/demo/pawzura-demo-ko.mp4) · [0.11 UI 투어 영어 MP4](../../artifacts/demo/pawzura-ui-demo-en.mp4) · [0.11 UI 투어 한국어 MP4](../../artifacts/demo/pawzura-ui-demo-ko.mp4). 동작 영상은 16초, UI 투어 영상은 20초입니다. README에는 반복 재생하는 GIF 미리보기를 넣었습니다.
 
 창·작업 표시줄·사이트·브라우저 탭은 직접 만든 가상 화면입니다. 캐릭터에는 Pawzura의 기존 `Pet.bite`, `Pet.tick`, `draw_character`, 균열 효과와 별도 탭 표적을 사용합니다. 물기 콜백은 메모리 안의 장면 상태만 바꿉니다. 가상 프로그램이 먼저 사라지고, 이어서 가상 탭 하나만 사라지며 허용한 탭과 브라우저는 유지됩니다. 동작 방식을 보여주는 연출이며, 실제 창 종료나 확장 프로그램 통합을 녹화한 증거는 아닙니다.
 

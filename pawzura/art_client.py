@@ -281,11 +281,12 @@ def _pull_ollama_model(model, index, total, progress):
                     if reported_done is not None:
                         last_completed = reported_done
     except Exception:
-        if not pulled_via_http:
-            ollama = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local") / "Programs" / "Ollama" / "ollama.exe"
-            if not ollama.is_file():
-                raise GenerationError("art_runtime_failed") from None
-            _run([ollama, "pull", model], timeout=3600)
+        if pulled_via_http:
+            raise GenerationError("art_runtime_failed") from None
+        ollama = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local") / "Programs" / "Ollama" / "ollama.exe"
+        if not ollama.is_file():
+            raise GenerationError("art_runtime_failed") from None
+        _run([ollama, "pull", model], timeout=3600)
 
     progress({
         "stage": "art_review_models",

@@ -11,7 +11,7 @@ import secrets
 import threading
 import time
 
-from .policy import allowed_url
+from .policy import should_allow_url
 
 
 class Bridge:
@@ -116,11 +116,13 @@ class Bridge:
             if not isinstance(browser, str) or browser not in browsers:
                 raise ValueError("Unknown browser")
             guard_enabled = cfg["guard_enabled"]
+            guard_mode = cfg.get("guard_mode", "whitelist")
             browser_control = cfg.get("browser_control_enabled", False)
             preview = cfg["preview_only"]
             active_profile = cfg.get("active_profile")
             policy_key = (
                 guard_enabled,
+                guard_mode,
                 browser_control,
                 preview,
                 active_profile,
@@ -130,6 +132,7 @@ class Bridge:
                         entry.get("enabled", False),
                         entry.get("allow_settings_pages", True),
                         tuple(entry.get("allowed_sites", ())),
+                        tuple(entry.get("blocked_sites", ())),
                     )
                     for name, entry in sorted(browsers.items())
                 ),
@@ -139,6 +142,8 @@ class Bridge:
                 entry.get("enabled", False),
                 entry.get("allow_settings_pages", True),
                 tuple(entry.get("allowed_sites", ())),
+                tuple(entry.get("blocked_sites", ())),
+                guard_mode,
             )
             return guard_enabled, browser_control, preview, active_profile, policy_key, browser_info
 
@@ -154,7 +159,7 @@ class Bridge:
             # Setup completion requires the new status handshake, not an older
             # extension's URL-evaluation traffic from a different installation.
             self.tickets = {k: v for k, v in self.tickets.items() if now - v["created"] < 20}
-            browser_enabled, allow_settings, allowed_sites = browser_info
+            browser_enabled, allow_settings, allowed_sites, blocked_sites, mode = browser_info
             enabled = guard_enabled and browser_control and browser_enabled
             policy_prefix = repr((active_profile, preview, browser_info)) if enabled else ""
             key_to_ticket = {v["key"]: k for k, v in self.tickets.items()}
@@ -165,8 +170,8 @@ class Bridge:
                 if not isinstance(tab, dict) or not isinstance(tab.get("id"), int) or not isinstance(tab.get("url"), str):
                     continue
                 url = tab["url"][:8192]
-                allowed = not enabled or allowed_url(url, allowed_sites, browser=browser,
-                                                    allow_settings=allow_settings)
+                allowed = not enabled or should_allow_url(url, mode, allowed_sites, blocked_sites,
+                                                         browser=browser, allow_settings=allow_settings)
                 entry = {"id": tab["id"], "url": url, "allowed": allowed, "close": False}
                 if not allowed:
                     key = f"{policy_prefix}:{browser}:{tab['id']}:{url}"

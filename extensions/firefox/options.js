@@ -2,7 +2,7 @@ const api = globalThis.browser || globalThis.chrome;
 const installed = !!(api?.storage?.local && api?.runtime?.id);
 const $ = selector => document.querySelector(selector);
 const EXAMPLE = 'EXAMPLE_ONLY_REPLACE_WITH_YOUR_APP_CONNECTION_CODE';
-const browsers = ['chrome', 'edge', 'firefox', 'brave', 'opera', 'vivaldi', 'arc', 'zen'];
+const browsers = ['chrome', 'edge', 'firefox', 'brave', 'opera', 'vivaldi', 'arc', 'zen', 'slimjet'];
 let language = 'en';
 let lastStatus = { key: 'not_connected', kind: '' };
 let connectionAttempt = 0;

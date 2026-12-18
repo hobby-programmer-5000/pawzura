@@ -1,6 +1,6 @@
 import unittest
 from pawzura.config import defaults
-from pawzura.policy import SiteRuleError, address_rules, allowed_app, allowed_url, site_rule
+from pawzura.policy import SiteRuleError, address_rules, allowed_app, allowed_url, blocked_url, should_allow_url, site_rule
 
 
 class PolicyTests(unittest.TestCase):
@@ -152,6 +152,65 @@ class PolicyTests(unittest.TestCase):
 
     def test_one_bad_saved_entry_does_not_hide_later_valid_rules(self):
         self.assertTrue(allowed_url("https://example.com/path", ["https://", "https://example.com/path"]))
+
+    def test_blacklist_mode_allows_unlisted_apps(self):
+        config = defaults()
+        config["guard_mode"] = "blacklist"
+        config["blocked_apps"] = ["distraction.exe"]
+        self.assertTrue(allowed_app("any-work-tool.exe", config))
+        self.assertFalse(allowed_app("distraction.exe", config))
+        self.assertFalse(allowed_app("DISTRACTION.EXE", config))
+
+    def test_whitelist_mode_blocks_unlisted_apps(self):
+        config = defaults()
+        config["guard_mode"] = "whitelist"
+        self.assertTrue(allowed_app("code.exe", config))
+        self.assertFalse(allowed_app("unknown-app.exe", config))
+
+    def test_mixed_mode_blocked_overrides_allowed_and_unlisted_blocked(self):
+        config = defaults()
+        config["guard_mode"] = "mixed"
+        config["blocked_apps"] = ["distraction.exe"]
+        config["allowed_apps"] = ["distraction.exe", "code.exe"]
+        self.assertFalse(allowed_app("distraction.exe", config))
+        self.assertTrue(allowed_app("code.exe", config))
+        self.assertFalse(allowed_app("random-tool.exe", config))
+
+    def test_browsers_and_helpers_always_allowed_in_all_modes(self):
+        for mode in ("whitelist", "blacklist", "mixed"):
+            config = defaults()
+            config["guard_mode"] = mode
+            config["blocked_apps"] = ["chrome.exe", "msedge.exe"]
+            self.assertTrue(allowed_app("chrome.exe", config))
+            self.assertTrue(allowed_app("msedge.exe", config))
+
+    def test_blocked_url_matches_rules(self):
+        self.assertTrue(blocked_url("https://distraction.com/feed", ["distraction.com"]))
+        self.assertFalse(blocked_url("https://work.example.com", ["distraction.com"]))
+        self.assertTrue(blocked_url("https://sub.distraction.com", ["*.distraction.com"]))
+        self.assertFalse(blocked_url("https://work.com", []))
+
+    def test_should_allow_url_blacklist_mode(self):
+        blocked = ["https://distraction.com"]
+        self.assertFalse(should_allow_url("https://distraction.com", "blacklist", [], blocked))
+        self.assertTrue(should_allow_url("https://work.com", "blacklist", [], blocked))
+
+    def test_should_allow_url_mixed_mode(self):
+        allowed = ["https://work.com"]
+        blocked = ["https://distraction.com"]
+        self.assertFalse(should_allow_url("https://distraction.com", "mixed", allowed, blocked))
+        self.assertTrue(should_allow_url("https://work.com", "mixed", allowed, blocked))
+        self.assertFalse(should_allow_url("https://other.com", "mixed", allowed, blocked))
+
+    def test_should_allow_url_whitelist_mode(self):
+        allowed = ["https://work.com"]
+        self.assertTrue(should_allow_url("https://work.com", "whitelist", allowed, []))
+        self.assertFalse(should_allow_url("https://other.com", "whitelist", allowed, []))
+
+    def test_internal_pages_allowed_in_all_url_modes(self):
+        for mode in ("whitelist", "blacklist", "mixed"):
+            self.assertTrue(should_allow_url("chrome://newtab", mode, [], []))
+            self.assertTrue(should_allow_url("about:blank", mode, [], []))
 
 
 if __name__ == "__main__":
