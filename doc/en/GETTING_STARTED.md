@@ -32,7 +32,7 @@ Return to **General**, check **Enable focus guardian** and **Enable application 
 
 **Website control requires the extension.** Start with **Browsers → choose browser → Install/connect extension…**. The helper opens installation, copies the correct folder and opens connection without code copying. [Short Chrome/Edge steps](BROWSERS.md). For applications only, leave **Website control OFF**; this applies immediately and needs no extension. Opening `options.html` from Explorer only previews a file.
 
-For tab-only control, connect the extension and enable **Website control** and **Apply website allowlist to this browser** for your browser. In **General**, keep **Enable focus guardian** checked, clear **Enable application control**, and click **Save settings**. The application control setting applies across allowlist profiles. Keep **Preview mode** checked while testing the browser's allowlist.
+For tab-only control, connect the extension and enable **Website control** and **Apply website allow and block lists to this browser** for your browser. In **General**, keep **Enable focus guardian** checked, clear **Enable application control**, and click **Save settings**. The application control setting applies across allowlist profiles. Keep **Preview mode** checked while testing the browser's allowlist.
 
 ## Everyday controls
 

@@ -190,6 +190,25 @@ class PolicyTests(unittest.TestCase):
         self.assertTrue(blocked_url("https://sub.distraction.com", ["*.distraction.com"]))
         self.assertFalse(blocked_url("https://work.com", []))
 
+    def test_block_rule_for_a_domain_covers_its_subdomains(self):
+        # Browsers land on www.youtube.com after opening youtube.com.
+        for url in ("https://www.youtube.com/watch?v=abc", "https://m.youtube.com/", "https://youtube.com/"):
+            with self.subTest(url=url):
+                self.assertTrue(blocked_url(url, ["youtube.com"]))
+                self.assertFalse(should_allow_url(url, "blacklist", [], ["https://youtube.com"]))
+                self.assertFalse(should_allow_url(url, "mixed", [url], ["youtube.com"]))
+        self.assertTrue(blocked_url("https://www.reddit.com/r/games/top", ["reddit.com/r/games"]))
+        self.assertFalse(blocked_url("https://www.reddit.com/r/other", ["reddit.com/r/games"]))
+        for url in ("https://notyoutube.com/", "https://youtube.com.evil.test/", "https://youtube.co/"):
+            with self.subTest(url=url):
+                self.assertFalse(blocked_url(url, ["youtube.com"]))
+        # A rule for a subdomain does not reach its parent domain or siblings.
+        self.assertFalse(blocked_url("https://youtube.com/", ["www.youtube.com"]))
+        self.assertFalse(blocked_url("https://m.youtube.com/", ["www.youtube.com"]))
+        # IP rules stay exact; allow rules keep exact hosts.
+        self.assertFalse(blocked_url("http://10.0.0.1/", ["http://0.0.1"]))
+        self.assertFalse(allowed_url("https://www.work.com/", ["work.com"]))
+
     def test_should_allow_url_blacklist_mode(self):
         blocked = ["https://distraction.com"]
         self.assertFalse(should_allow_url("https://distraction.com", "blacklist", [], blocked))

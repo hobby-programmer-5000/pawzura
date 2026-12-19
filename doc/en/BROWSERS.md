@@ -119,7 +119,7 @@ In 0.1.8+, use **Add address** for entries such as `https://console.example.com`
 Paths, query constraints, scheme and port stay the same on both generated entries. For example, `example.com/team/*?view=work` with the checkbox permits that section on the host/subdomains, not every section. IP addresses and localhost are added individually with the checkbox off. Existing lists are not broadened automatically. Manual `*.example.com` entries still allow subdomains only; pair them with `example.com` for both.
 
 1. In desktop **Browsers**, select the connected browser. Enter sites, one per line, for example `https://example.com`.
-2. Check **Apply website allowlist to this browser** and click **Save settings**, then turn on the global **Website control** switch.
+2. Check **Apply website allow and block lists to this browser** and click **Save settings**, then turn on the global **Website control** switch.
 3. In **General**, check **Enable focus guardian**, leave preview on, and save. Verify the behavior before turning preview off.
 
 Built-in new-tab/home pages, blank pages and the narrow extension-installation pages remain allowed independently of the settings-page checkbox. Browser settings addresses use the separate option above; custom startup websites must be added explicitly. Install and connect the extension before enabling site monitoring.

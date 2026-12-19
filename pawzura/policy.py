@@ -304,9 +304,18 @@ def blocked_url(url: str, rules: list[str]) -> bool:
             return True
         parsed_path_box = [None]
         actual_query_box = [None]
-        for compiled in exact_map.get((parsed.scheme, host, port), ()):
-            if _match_compiled_rule(compiled, parsed, parsed_path_box, actual_query_box, raw_path_fallback=True):
-                return True
+        # A block rule for a domain also covers its subdomains: "youtube.com" must block
+        # www.youtube.com, where the browser lands after a redirect. IP literals match exactly.
+        try:
+            ip_address(host)
+            hosts = [host]
+        except ValueError:
+            labels = host.split(".")
+            hosts = [".".join(labels[i:]) for i in range(len(labels))]
+        for candidate in hosts:
+            for compiled in exact_map.get((parsed.scheme, candidate, port), ()):
+                if _match_compiled_rule(compiled, parsed, parsed_path_box, actual_query_box, raw_path_fallback=True):
+                    return True
         for compiled in wild_map.get((parsed.scheme, port), ()):
             if host.endswith("." + compiled[1]) and _match_compiled_rule(
                     compiled, parsed, parsed_path_box, actual_query_box, raw_path_fallback=True):
